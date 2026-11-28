@@ -190,7 +190,7 @@ function App() {
           <span>{profile ? `${progress.length} lessons practiced` : "Sign in to save your progress"}</span>
         </div>
         <button className="dashboard-hero-button" onClick={() => courses[0] ? void selectCourse(courses[0]) : scrollToSection("course-catalog")}>
-          {courses[0] ? "Explore learning path" : "Explore courses"} <span aria-hidden="true">↗</span>
+          <span className="bilingual-button-label"><span>{courses[0] ? "Explore learning path" : "Explore courses"}</span><small>{courses[0] ? "مشاهده مسیر یادگیری" : "مشاهده دوره‌ها"}</small></span><span aria-hidden="true">↗</span>
         </button>
       </div>
       <div className="dashboard-hero-art" aria-hidden="true">
@@ -214,21 +214,21 @@ function App() {
     {screen === "home" && <>
       <nav className="dashboard-quick-actions" aria-label="Quick learning access">
         <button className="quick-action-card quick-action-courses" onClick={() => scrollToSection("course-catalog")}>
-          <span className="quick-action-icon" aria-hidden="true">▤</span><strong>Courses</strong><small>Learning path</small>
+          <span className="quick-action-icon" aria-hidden="true">▤</span><strong>Courses</strong><small lang="fa" dir="rtl">دوره‌های آموزشی</small>
         </button>
         <button className="quick-action-card quick-action-vocabulary" onClick={() => openContent("vocabulary")}>
-          <span className="quick-action-icon" aria-hidden="true">A</span><strong>Vocabulary</strong><small>Word library</small>
+          <span className="quick-action-icon" aria-hidden="true">A</span><strong>Vocabulary</strong><small lang="fa" dir="rtl">واژگان</small>
         </button>
         <button className="quick-action-card quick-action-clinic" onClick={() => openContent("correction")}>
-          <span className="quick-action-icon" aria-hidden="true">✓</span><strong>Error clinic</strong><small>Fix mistakes</small>
+          <span className="quick-action-icon" aria-hidden="true">✓</span><strong>Error clinic</strong><small lang="fa" dir="rtl">رفع اشتباهات</small>
         </button>
         <button className="quick-action-card quick-action-lesson" onClick={() => openContent("lesson")}>
-          <span className="quick-action-icon" aria-hidden="true">文</span><strong>A2 lesson</strong><small>Lesson preview</small>
+          <span className="quick-action-icon" aria-hidden="true">文</span><strong>A2 lesson</strong><small lang="fa" dir="rtl">درس سطح A2</small>
         </button>
       </nav>
       {!profile && <section className="dashboard-signin-card" aria-label="Save learning progress">
         <div><p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h2>Keep your progress in one place.</h2><p>Sign in inside Telegram to save lesson results and see your learning history.</p></div>
-        {telegram && !signedOut && <button className="primary-button" onClick={() => void signIn()} disabled={busy || authLoading}>{authLoading || busy ? "Connecting…" : "Sign in"}</button>}
+        {telegram && !signedOut && <button className="primary-button" onClick={() => void signIn()} disabled={busy || authLoading}><span className="bilingual-button-label"><span>{authLoading || busy ? "Connecting…" : "Sign in"}</span><small lang="fa" dir="rtl">{authLoading || busy ? "در حال اتصال…" : "ورود به حساب"}</small></span></button>}
       </section>}
       {profile && <section id="learner-progress" className="progress-section" aria-label="Learning progress">
         <div className="progress-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Progress overview</h2></div><span className="progress-caption">{progressLoading ? "Updating…" : `${progress.length} unique ${progress.length === 1 ? "lesson" : "lessons"}`}</span></div>
@@ -264,7 +264,7 @@ function App() {
       </section>}
       <section className="library-launch">
         <div><p className="eyebrow">EXPLORE & PRACTISE</p><h2>Build stronger English foundations.</h2><p>Search 2,138 vocabulary records or work through 40 common learner-error examples.</p></div>
-        <button className="primary-button" onClick={() => openContent("vocabulary")}>Open learning library ↗</button>
+        <button className="primary-button bilingual-button" onClick={() => openContent("vocabulary")}><span className="bilingual-button-label"><span>Open learning library</span><small lang="fa" dir="rtl">باز کردن کتابخانه یادگیری</small></span> ↗</button>
       </section>
       <section id="course-catalog" className="content-section">
       <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>{selectedCourse ? selectedCourse.title : "Choose your path"}</h2></div>
@@ -283,7 +283,7 @@ function App() {
             <span className="course-index">COURSE {String(index + 1).padStart(2, "0")}</span>
             <span className="course-title">{course.title}</span>
             <span className="course-description">{course.description || `Build your ${course.target_language} skills step by step.`}</span>
-            <span className="course-link">Explore course <b>↗</b></span>
+            <span className="course-link"><span className="bilingual-button-label"><span>Explore course</span><small lang="fa" dir="rtl">مشاهده دوره</small></span><b>↗</b></span>
           </button>
         ) : coursesLoadFailed ? <div className="empty-state"><span>The course catalogue could not be loaded.</span><button className="text-button" onClick={() => void loadCourses()}>Retry loading courses</button></div> : <div className="empty-state">No published courses yet. Check back soon.</div>}</div>}
       </section>
@@ -316,10 +316,10 @@ function App() {
 
     <footer className="footer"><span>ENGLISH CODE</span><span>Learn with intention.</span></footer>
     {screen === "home" && <nav className="bottom-nav" aria-label="Main navigation">
-      <button className="bottom-nav-item active" onClick={() => scrollToSection("home-top")} aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></button>
-      <button className="bottom-nav-item" onClick={() => scrollToSection("course-catalog")} aria-label="Courses"><span aria-hidden="true">▤</span><small>Courses</small></button>
-      <button className="bottom-nav-item" onClick={() => openContent("vocabulary")} aria-label="Library"><span aria-hidden="true">▧</span><small>Library</small></button>
-      <button className="bottom-nav-item" onClick={() => profile ? scrollToSection("learner-progress") : telegram ? void signIn() : scrollToSection("course-catalog")} aria-label="Progress"><span aria-hidden="true">◷</span><small>Progress</small></button>
+      <button className="bottom-nav-item active" onClick={() => scrollToSection("home-top")} aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small><small className="nav-fa" lang="fa" dir="rtl">خانه</small></button>
+      <button className="bottom-nav-item" onClick={() => scrollToSection("course-catalog")} aria-label="Courses"><span aria-hidden="true">▤</span><small>Courses</small><small className="nav-fa" lang="fa" dir="rtl">دوره‌ها</small></button>
+      <button className="bottom-nav-item" onClick={() => openContent("vocabulary")} aria-label="Library"><span aria-hidden="true">▧</span><small>Library</small><small className="nav-fa" lang="fa" dir="rtl">کتابخانه</small></button>
+      <button className="bottom-nav-item" onClick={() => profile ? scrollToSection("learner-progress") : telegram ? void signIn() : scrollToSection("course-catalog")} aria-label="Progress"><span aria-hidden="true">◷</span><small>Progress</small><small className="nav-fa" lang="fa" dir="rtl">پیشرفت</small></button>
     </nav>}
   </main>;
 }
