@@ -58,3 +58,9 @@ The lesson validator requires Context, Input, Noticing, Guided Practice, Product
 ## Development
 
 The module has no runtime package dependencies. Backend tests import its pure functions directly.
+
+## Outcome and evidence domain contracts
+
+`src/outcomes.ts` defines framework-independent TypeScript contracts for versioned learning outcomes, observable success criteria, evidence requirements, and typed outcome-graph relations. Its validators enforce controlled vocabularies, required observable fields, unique criterion identifiers, valid evidence cardinality, known graph references, and acyclic prerequisite edges.
+
+These are **domain contracts only**. They do not persist outcomes, authorize publication, create learner evidence, grade responses, schedule delayed recall, establish transfer, or calculate mastery. Backend support remains limited to the API workflows documented in `docs/backend/LEARNING-CAPABILITY-AUDIT.md`. The unit tests for these contracts live in `apps/backend/test/learning-core-outcomes.test.ts` and run with the backend Vitest suite.
