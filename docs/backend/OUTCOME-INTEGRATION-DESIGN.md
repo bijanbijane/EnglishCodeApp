@@ -1,0 +1,189 @@
+# Outcome Backend Integration Design
+
+**Status:** Proposed; not implemented
+**Baseline:** `main` at `d66bf36e0b6102c0315ffe2415ec2ab927aa5ab7`
+**Related work:** PR #55 — Learning Science Foundation and pure `OutcomeTaskMapping` domain contract
+**Scope:** First backend vertical slice for the A2 clarification-selection outcome
+**Runtime constraints:** Cloudflare Workers + D1; Free-first; no new paid or optional infrastructure
+
+## 1. Purpose
+
+Connect the versioned learning-outcome and task-mapping contracts in Learning Core to the existing authoring, publication, attempt, and grading workflows.
+
+The first slice is deliberately narrow: an authenticated learner selects an appropriate clarification expression in a published written-dialogue MCQ task. The system may record evidence that the learner selected the keyed response for that exact task and criterion. It must not claim spontaneous speaking, broad A2 proficiency, retention, transfer, or mastery.
+
+This document is an implementation design, not evidence that the behavior exists.
+
+## 2. Verified baseline constraints
+
+The inspected `main` implementation provides:
+
+- `lesson_versions` and immutable `question_versions`, with each question version scoped to a lesson version.
+- Author-created lesson drafts, reviewer decisions, and admin publication in the existing admin module.
+- Role checks for `content_author`, `content_reviewer`, and `admin`; an author cannot review their own submission.
+- Attempt creation that selects the current published lesson version and snapshots its questions into `attempt_questions`.
+- Server-side MCQ grading and idempotent answer submission in `attempt_answers`.
+- Immutable `learning_events` for completed attempts only (migration `0016`).
+
+The current review request table is lesson-version-specific. It should not be silently repurposed for outcomes without a separately reviewed schema and authorization design.
+
+## 3. First-slice scope and non-goals
+
+### In scope
+
+1. Persist versioned learning outcomes.
+2. Persist versioned mappings from one exact outcome version to one exact lesson version and its question versions.
+3. Apply the existing author/reviewer/publisher separation to outcome and mapping publication.
+4. Verify every mapped question version belongs to the specified lesson version before approval/publication.
+5. Snapshot the published mapping and outcome version when an attempt starts.
+6. Attribute objective answer evidence only through the server-owned attempt snapshot and the existing server-side grading result.
+7. Keep public learner responses free of answer keys, reviewer-only data, and authoring metadata.
+
+### Explicitly out of scope
+
+- Free-response, writing, speaking, peer interaction, or AI grading.
+- Delayed-recall scheduling, transfer equivalence, spaced repetition orchestration, or adaptive decisions.
+- Mastery probabilities, CEFR score conversion, certification, or generalized proficiency claims.
+- New infrastructure (R2, Queues, KV, Durable Objects, external providers).
+- Any remote migration, remote D1 mutation, deployment, or production operation.
+
+## 4. Persistence design to validate against Local D1
+
+The following is a candidate forward-only schema. It is not a migration file and must be reconciled with the complete current schema and SQLite/D1 behavior before implementation.
+
+### 4.1 `learning_outcomes`
+
+Candidate fields:
+
+- `id TEXT PRIMARY KEY` — stable outcome identifier.
+- `version INTEGER NOT NULL CHECK(version > 0)`.
+- `status TEXT NOT NULL CHECK(status IN ('draft','published','retired'))`.
+- `definition_json TEXT NOT NULL CHECK(json_valid(definition_json))` — canonical validated Learning Core contract.
+- `created_by_user_id`, `created_at`, `published_at`.
+- `UNIQUE(id, version)`.
+
+Published rows must be immutable. A new definition is a new version, never an update to a published row. The JSON contract must be validated server-side with the pure Learning Core validator before persistence and again at publication boundaries.
+
+### 4.2 `outcome_task_mappings`
+
+Candidate fields:
+
+- `id TEXT PRIMARY KEY` — stable mapping identifier.
+- `version INTEGER NOT NULL CHECK(version > 0)`.
+- `outcome_id TEXT NOT NULL`, `outcome_version INTEGER NOT NULL`.
+- `lesson_version_id TEXT NOT NULL REFERENCES lesson_versions(id) ON DELETE RESTRICT`.
+- `status TEXT NOT NULL CHECK(status IN ('draft','published','retired'))`.
+- `supported_claim TEXT NOT NULL`.
+- `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
+- `created_by_user_id`, `created_at`, `published_at`.
+- Foreign key `(outcome_id, outcome_version)` to `learning_outcomes(id, version)`.
+- `UNIQUE(id, version)`.
+
+### 4.3 `outcome_task_mapping_tasks`
+
+Candidate fields:
+
+- `mapping_id TEXT NOT NULL`, `mapping_version INTEGER NOT NULL`.
+- `question_version_id TEXT NOT NULL REFERENCES question_versions(id) ON DELETE RESTRICT`.
+- `task_type TEXT NOT NULL CHECK(task_type = 'multiple_choice')`.
+- `evidence_type TEXT NOT NULL CHECK(evidence_type = 'selected_response')`.
+- `success_criterion_ids_json TEXT NOT NULL CHECK(json_valid(success_criterion_ids_json))`.
+- Composite primary key `(mapping_id, mapping_version, question_version_id)`.
+- Foreign key to `outcome_task_mappings(id, version)`.
+
+The publication service must execute a scoped ownership check equivalent to:
+
+```sql
+SELECT qv.id
+FROM question_versions qv
+WHERE qv.lesson_version_id = ?
+  AND qv.id IN (...);
+```
+
+The number of returned rows must equal the number of unique submitted question-version IDs. Do not trust client-supplied lesson, outcome, author, status, or role values.
+
+### 4.4 `attempt_outcome_mappings`
+
+Candidate snapshot table populated during attempt creation, in the same D1 batch as `lesson_attempts` and `attempt_questions`:
+
+- `attempt_id TEXT NOT NULL REFERENCES lesson_attempts(id) ON DELETE CASCADE`.
+- `mapping_id TEXT NOT NULL`, `mapping_version INTEGER NOT NULL`.
+- `outcome_id TEXT NOT NULL`, `outcome_version INTEGER NOT NULL`.
+- `supported_claim TEXT NOT NULL`.
+- `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
+- Primary key `(attempt_id, mapping_id, mapping_version)`.
+
+Only mappings published for the exact selected `lesson_version_id` may be snapshotted. The learner request must not choose a mapping. The server resolves eligible mappings from the published lesson version.
+
+For backward compatibility, attempts created before this feature have no mapping snapshot and remain unattributed. Never infer their mapping retrospectively from the lesson's current publication.
+
+## 5. Evidence attribution
+
+For this first slice, avoid duplicating the existing answer ledger. Evidence can be derived by joining:
+
+- `attempt_outcome_mappings` (the immutable attribution snapshot),
+- `outcome_task_mapping_tasks` (published mapping-to-question relation),
+- `attempt_questions` (the exact question version in the attempt),
+- `attempt_answers` (the accepted response and server-calculated correctness),
+- `lesson_attempts` (owner, lifecycle, and completion state).
+
+A qualifying observation requires all joins to match the same attempt and question version. The server-calculated `is_correct` is the outcome; never accept a client-provided correctness flag.
+
+Do not count an attempt as evidence merely because it was created or completed. Report the exact task, criterion, mapping version, outcome version, timestamp, and bounded claim. A criterion mapped to multiple questions needs an explicit aggregation rule before the system may report criterion satisfaction. Until then, report item-level observations only.
+
+The current MCQ grader provides objective correctness but not independent evaluation of discourse quality, pragmatic appropriateness beyond the keyed item, or spontaneous production. Evidence is therefore conditional on the reviewed item and its answer key.
+
+## 6. API and authorization outline
+
+The exact route contract should follow the existing Hono module conventions after local inspection. Proposed responsibilities:
+
+- Author endpoints create and edit draft outcome/mapping versions only.
+- Reviewer endpoints read draft material and record approve/reject decisions; authors cannot review their own submissions.
+- Admin publication endpoints publish only approved, fully validated versions.
+- Learner attempt endpoints remain unchanged at the request-contract level; mapping selection is server-side.
+- Learner result endpoints may expose bounded evidence summaries only after verifying attempt ownership.
+
+All writes require session and database-backed role checks. Audit events must identify actor, resource/version, action, request ID, and bounded metadata. Public content DTOs must not expose answer keys, excluded/internal review metadata, or unpublished versions.
+
+Do not make the current lesson review table polymorphic as a shortcut. Reuse shared validation/audit helpers where practical, but keep resource-specific state transitions explicit.
+
+## 7. Atomicity, immutability, and quota behavior
+
+- Create an attempt, its question snapshots, and its mapping snapshots atomically in one D1 batch.
+- If any required write fails, do not return a successful attempt response.
+- A retry must not create a second logical attempt or duplicate evidence. Preserve the existing API's attempt lifecycle and idempotency behavior; add an explicit idempotency key only if the current contract and schema review proves it is necessary.
+- Published outcome and mapping versions are immutable. Enforce this in both service logic and SQLite triggers.
+- Mapping publication is valid only while the referenced lesson version and question versions are immutable and published.
+- No auto-upgrade, paid fallback, or success-shaped response after D1 quota/write failure.
+- Preserve user deletion and retention semantics. Snapshot/evidence foreign-key behavior must be reviewed against the existing account-erasure workflow before migration.
+
+## 8. Implementation sequence
+
+1. **Local checkout and baseline verification:** inspect current `main`, worktree, package scripts, all migrations, schema, admin/learning route patterns, and tests. Run the documented checks before edits.
+2. **Schema reconciliation:** verify candidate keys, foreign keys, cascades, triggers, indexes, D1 batch behavior, and deletion/retention semantics against the complete current schema. Produce a forward-only migration only for proven gaps.
+3. **Domain/persistence layer:** add typed repositories and server-side validation; repositories own SQL and mapping.
+4. **Governance workflow:** add author/reviewer/admin transitions, self-review protection, conditional state changes, and audit coverage.
+5. **Attempt snapshot:** add server-side mapping snapshot insertion to the existing attempt batch. Missing or invalid mapping must never corrupt an otherwise valid lesson attempt; define whether a lesson is allowed to publish without a mapping (for legacy content, yes; for the first A2 outcome slice, require it through an explicit publication rule).
+6. **Evidence query:** derive item-level observations from immutable snapshots and server-grading records; expose only bounded claims.
+7. **Tests:** Local D1 migration, publication immutability, exact version joins, cross-lesson question rejection, role boundaries, self-review, concurrent publication, attempt batch rollback, owner isolation, retry idempotency, quota/write failure, and public DTO privacy.
+8. **Documentation and CI:** update API/data-model/security docs and run all backend quality gates. Open a focused PR; do not merge it automatically.
+
+## 9. Acceptance criteria
+
+- [ ] A published outcome version is immutable and retrievable by exact ID/version.
+- [ ] A mapping cannot reference a missing outcome version, lesson version, or question version.
+- [ ] A question from another lesson version is rejected even if its ID is valid.
+- [ ] Mapping criteria must exist in the exact referenced outcome version.
+- [ ] Only supported MCQ/selected-response tasks can be published in this slice.
+- [ ] Author, reviewer, and publisher responsibilities remain separated; self-review is denied.
+- [ ] A learner cannot submit or override mapping IDs, versions, outcome IDs, correctness, or roles.
+- [ ] Attempt and mapping snapshots are written atomically and remain tied to exact versions.
+- [ ] Legacy attempts without snapshots remain unattributed.
+- [ ] Public learner DTOs do not reveal answer keys or private review data.
+- [ ] Evidence statements are item-level and include inference limits; no mastery/CEFR certification claim is emitted.
+- [ ] D1 failure cannot produce a false success response or partial attempt.
+- [ ] Local D1 and all backend CI gates pass.
+
+## 10. Current implementation status
+
+No schema, API, repository, or runtime behavior is changed by this design document. No migration, remote D1 operation, deployment, or production change is performed. Implementation is blocked on obtaining a local checkout and running the baseline checks; GitHub source inspection alone is insufficient to certify a backend change.
