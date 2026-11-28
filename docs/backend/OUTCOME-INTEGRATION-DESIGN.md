@@ -55,12 +55,12 @@ The following is a candidate forward-only schema. It is not a migration file and
 
 Candidate fields:
 
-- `id TEXT PRIMARY KEY` — stable outcome identifier.
+- `outcome_id TEXT NOT NULL` — stable logical outcome identifier shared by all versions.
 - `version INTEGER NOT NULL CHECK(version > 0)`.
-- `status TEXT NOT NULL CHECK(status IN ('draft','published','retired'))`.
+- `status TEXT NOT NULL CHECK(status IN ('draft','reviewed','published','retired'))`; `reviewed` means the exact version has an approved reviewer decision, while publication remains admin-only.
 - `definition_json TEXT NOT NULL CHECK(json_valid(definition_json))` — canonical validated Learning Core contract.
 - `created_by_user_id`, `created_at`, `published_at`.
-- `UNIQUE(id, version)`.
+- `PRIMARY KEY(outcome_id, version)`; do not make `outcome_id` alone unique or the table cannot store multiple versions.
 
 Published rows must be immutable. A new definition is a new version, never an update to a published row. The JSON contract must be validated server-side with the pure Learning Core validator before persistence and again at publication boundaries.
 
@@ -68,16 +68,16 @@ Published rows must be immutable. A new definition is a new version, never an up
 
 Candidate fields:
 
-- `id TEXT PRIMARY KEY` — stable mapping identifier.
+- `mapping_id TEXT NOT NULL` — stable logical mapping identifier shared by all versions.
 - `version INTEGER NOT NULL CHECK(version > 0)`.
 - `outcome_id TEXT NOT NULL`, `outcome_version INTEGER NOT NULL`.
 - `lesson_version_id TEXT NOT NULL REFERENCES lesson_versions(id) ON DELETE RESTRICT`.
-- `status TEXT NOT NULL CHECK(status IN ('draft','published','retired'))`.
+- `status TEXT NOT NULL CHECK(status IN ('draft','reviewed','published','retired'))`; reviewer approval and admin publication remain separate transitions.
 - `supported_claim TEXT NOT NULL`.
 - `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
 - `created_by_user_id`, `created_at`, `published_at`.
-- Foreign key `(outcome_id, outcome_version)` to `learning_outcomes(id, version)`.
-- `UNIQUE(id, version)`.
+- Foreign key `(outcome_id, outcome_version)` to `learning_outcomes(outcome_id, version)`.
+- `PRIMARY KEY(mapping_id, version)`; do not use `mapping_id` alone as the primary key.
 
 ### 4.3 `outcome_task_mapping_tasks`
 
@@ -89,7 +89,7 @@ Candidate fields:
 - `evidence_type TEXT NOT NULL CHECK(evidence_type = 'selected_response')`.
 - `success_criterion_ids_json TEXT NOT NULL CHECK(json_valid(success_criterion_ids_json))`.
 - Composite primary key `(mapping_id, mapping_version, question_version_id)`.
-- Foreign key to `outcome_task_mappings(id, version)`.
+- Foreign key `(mapping_id, mapping_version)` to `outcome_task_mappings(mapping_id, version)`.
 
 The publication service must execute a scoped ownership check equivalent to:
 
@@ -112,6 +112,7 @@ Candidate snapshot table populated during attempt creation, in the same D1 batch
 - `supported_claim TEXT NOT NULL`.
 - `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
 - Primary key `(attempt_id, mapping_id, mapping_version)`.
+- Foreign key `(mapping_id, mapping_version)` to `outcome_task_mappings(mapping_id, version)` and `(outcome_id, outcome_version)` to `learning_outcomes(outcome_id, version)`, so snapshot references cannot drift from persisted versions.
 
 Only mappings published for the exact selected `lesson_version_id` may be snapshotted. The learner request must not choose a mapping. The server resolves eligible mappings from the published lesson version.
 
