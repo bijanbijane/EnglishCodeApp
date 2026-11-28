@@ -2,7 +2,7 @@
 
 **Audit date:** 29 November 2026  
 **Audited baseline:** `main` at `d66bf36e0b6102c0315ffe2415ec2ab927aa5ab7`  
-**Status:** Source-backed documentation audit; not a runtime or Local D1 test  
+**Status:** Source-backed baseline audit, updated with the first domain-contract implementation; not a runtime or Local D1 test  
 **Scope:** Public content, authoring/review/publication, objective attempts, grading, progress, and evidence readiness
 
 > This audit describes code and schema visible on the stated main commit. Open PRs and feature branches are not treated as implemented baseline capabilities.
@@ -32,7 +32,7 @@ The seven exercise validators in `packages/learning-core/src/exercises.ts` are c
 | Attempt completion and score | Learning completion route | Implemented | Weighted objective percentage; unanswered questions count as incorrect |
 | Progress projection | `user_progress` and completion batch | Implemented | Projection updates on the winning completion transition |
 | Immutable learning event | Migration `0016`, `learning_events` | Implemented | Only `lesson_attempt_completed`; not a general evidence ledger |
-| Learning outcome registry | No outcome tables/API in audited schema or API contract | Not implemented | Requires domain contract and governance design first |
+| Learning outcome registry | No outcome tables/API in audited schema or API contract; pure TypeScript outcome contract now exists in `packages/learning-core/src/outcomes.ts` | Domain contract implemented; persistence/API not implemented | Requires governance, publication workflow, and backend mapping |
 | Outcome-to-question/activity linkage | No explicit outcome ID/version on question or attempt contract | Not implemented | Cannot reliably attribute current attempt evidence to a versioned outcome |
 | Delayed recall scheduling | No review scheduling endpoint/state in audited API | Not implemented | Must not be implied by current progress history |
 | Transfer probe/equivalence | No form-equivalence or transfer metadata contract | Not implemented | New wording alone is not proof of transfer |
@@ -103,10 +103,12 @@ The validators check authoring-data shape and answer-bearing fields. The package
 ### Gate A — domain contracts (no migration)
 
 1. Review and freeze `OUTCOME-TAXONOMY.md`.
-2. Define typed outcome, success-criterion, evidence-requirement, and graph-edge contracts in `packages/learning-core`.
-3. Add pure validation for controlled vocabularies, version identity, criterion observability, and prerequisite-cycle detection.
-4. Define an explicit mapping from the A2 outcome version to the existing lesson/question versions outside the public answer DTO.
+2. **Implemented in this branch:** typed outcome, success-criterion, evidence-requirement, and graph-edge contracts in `packages/learning-core/src/outcomes.ts`.
+3. **Implemented in this branch:** pure validation for controlled vocabularies, positive version identity, observable criterion fields, evidence cardinality, known graph references, duplicate edges, and prerequisite-cycle detection.
+4. Add an explicit mapping from the A2 outcome version to existing lesson/question versions outside the public answer DTO.
 5. Keep evidence inference limits and the exact permitted A2 claim in the contract documentation.
+
+The new contracts do not provide persistence, API routes, publication governance, grading, learner evidence capture, or mastery decisions. Their tests are authored in `apps/backend/test/learning-core-outcomes.test.ts`; execution remains pending in a repository checkout.
 
 ### Gate B — backend mapping and tests
 
