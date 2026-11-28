@@ -1241,10 +1241,14 @@ def main():
 
             pagination_sql = PERSIST_DIR / "admin-pagination-fixtures.sql"
             pagination_sql.write_text(
+                "INSERT INTO lessons "
+                "(id,course_id,slug,title,description,level,position,version,status) VALUES "
+                "('lesson-review-pagination-fixture','course-english-foundations','review-pagination-fixture',"
+                "'Review pagination fixture','Local test fixture','A1',98,1,'draft');"
                 "INSERT INTO lesson_versions "
                 "(id,lesson_id,version,title,description,level,position,status,created_by_user_id) VALUES "
-                f"('review-page-v3','lesson-greetings-001',3,'Review Page 3','Local fixture','A1',3,'draft','{user_id}'),"
-                f"('review-page-v4','lesson-greetings-001',4,'Review Page 4','Local fixture','A1',4,'draft','{user_id}');"
+                f"('review-page-v3','lesson-review-pagination-fixture',3,'Review Page 3','Local fixture','A1',3,'draft','{user_id}'),"
+                f"('review-page-v4','lesson-review-pagination-fixture',4,'Review Page 4','Local fixture','A1',4,'draft','{user_id}');"
                 "INSERT INTO content_review_requests "
                 "(id,lesson_version_id,author_user_id,status,submitted_at) VALUES "
                 f"('review-page-1','review-page-v3','{user_id}','pending','2026-11-26 10:00:00'),"
