@@ -115,3 +115,12 @@
 .bilingual-action small{font-family:Tahoma,ui-sans-serif,system-ui,sans-serif;font-size:10px}
 .library-tabs button{gap:8px}
 @media(max-width:380px){.quick-action-card small[lang="fa"]{font-size:9px}.bottom-nav-item .nav-fa{font-size:8px}}
+
+.dashboard-title-fa{display:block;margin-top:10px;font-family:Tahoma,ui-sans-serif,system-ui,sans-serif;font-size:clamp(15px,2vw,19px);font-weight:700;letter-spacing:0;color:#d7e8ff;line-height:1.5}
+.card-persian-title,.section-persian-title{margin:5px 0 0;font-family:Tahoma,ui-sans-serif,system-ui,sans-serif;font-size:12px;font-weight:600;line-height:1.55;letter-spacing:0;color:#65718a}
+.dashboard-signin-card .card-persian-title{color:#68758d}
+.section-persian-title{margin-top:5px;color:#7d8294}
+.stat-fa{font-family:Tahoma,ui-sans-serif,system-ui,sans-serif;font-size:10px!important;color:#66728a!important;line-height:1.4}
+.bilingual-round-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:48px;min-width:48px;flex-basis:48px;height:48px;border-radius:12px}
+.bilingual-round-button small{font-family:Tahoma,ui-sans-serif,system-ui,sans-serif;font-size:9px;line-height:1.2}
+@media(max-width:700px){.dashboard-title-fa{font-size:14px}.card-persian-title,.section-persian-title{font-size:11px}}
