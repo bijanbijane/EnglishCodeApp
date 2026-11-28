@@ -33,7 +33,9 @@ EnglishCodeApp یک سیستم یکپارچه و شواهد‌محور برای 
 
 ### وعده محصول به زبان کاربر
 
-«بدان چه چیزی را می‌توانی انجام دهی، چه چیزی هنوز نیازمند تمرین است و چرا این فعالیت قدم بعدی توست.»
+«بدان در چه نوع وظیفه‌ای چه عملکردی نشان داده‌ای، شواهد ما چه محدودیتی دارند و چرا این فعالیت قدم بعدی توست.»
+
+این وعده درباره عملکرد مشاهده‌شده در زمینه مشخص است؛ نه ادعای سنجش قطعی توانایی کلی یا گواهی سطح CEFR.
 
 ### ضدجایگاه‌یابی
 
@@ -114,9 +116,9 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 - **Performance:** عملکرد در یک تلاش مشخص.
 - **Retention:** یادآوری/اجرا پس از فاصله زمانی.
 - **Transfer:** استفاده از توانایی در موقعیت یا محرک جدید.
-- **Mastery:** نتیجه‌گیری محتاطانه از چند شاهد معتبر، در چند زمان یا زمینه، مطابق معیار از پیش تعریف‌شده.
+- **Mastery:** سازه‌ای گسترده‌تر از عملکرد یک وظیفه است و برای ادعای آن به چندین شاهد معتبر، نمونه‌گیری از زمینه‌ها و ابزار/معیار ارزیابی معتبر نیاز است.
 
-یک پاسخ درست، یک درصد یا self-assessment به‌تنهایی اثبات mastery نیست.
+یک پاسخ درست، یک درصد یا self-assessment به‌تنهایی اثبات mastery نیست. **MVP وضعیت mastery یا CEFR proficiency صادر نمی‌کند**؛ فقط عملکرد/شواهد مربوط به Outcome و وظیفه مشخص را گزارش می‌کند.
 
 ## 5. محدوده MVP
 
@@ -140,12 +142,12 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 2. یک Content/Activity contract نوع‌دار و اعتبارسنجی‌شده؛ نه JSON آزاد و مبهم.
 3. محتوای دو‌زبانه canonical با پشتیبانی locale و RTL/LTR.
 4. فعالیت‌های objective که با attempt pipeline و server-side grading موجود سازگارند؛ در نسخه اول، انواعی که backend واقعاً پشتیبانی می‌کند.
-5. وظایف تولیدی/ارتباطی متنی برای Apply؛ بدون ادعای grading خودکار. در صورت نیاز ارزیابی انسانی/معلمی خارج از ادعای automation انجام شود.
-6. ثبت Evidence با ارجاع به outcome، content/activity version، attempt، timestamp، نوع شاهد، evaluator/provenance و محدودیت.
-7. نمایه مهارتی با وضعیت‌هایی مانند insufficient evidence، developing، demonstrated و needs reassessment؛ وضعیت‌ها با policy نسخه‌بندی‌شده و شواهد قابل توضیح تعیین شوند.
-8. پیشنهاد قدم بعدی محدود و rule-based: continue، practice، review، remediate یا reassess؛ هر تصمیم دارای rationale و evidence references.
-9. حداقل یک delayed recall با فاصله زمانی مشخص و یک transfer task با محتوای تازه.
-10. صفحه پیشرفت که نشان دهد «چه می‌دانم / چه شواهدی داریم / قدم بعدی چیست / چه چیزی هنوز نامعلوم است».
+5. فعالیت Apply متنی می‌تواند برای تجربه و usability نمایش داده شود، اما تا وقتی مسیر ارزیابی انسانی مجاز، rubric نسخه‌دار، ثبت evaluator و سیاست نگهداری داده ساخته نشده، پاسخ آزاد **شاهد نمره‌دار یا مبنای proficiency نیست**.
+6. ثبت Evidence فقط برای فعالیت‌هایی که backend واقعاً پشتیبانی و ارزیابی می‌کند؛ با ارجاع به outcome، نسخه محتوا/فعالیت، attempt، timestamp، نوع شاهد، evaluator/provenance و محدودیت.
+7. نمایه شواهد با وضعیت‌های محدود و زمینه‌مند: insufficient_evidence، emerging_evidence، demonstrated_in_defined_context و reassessment_required. این وضعیت‌ها «mastery» یا CEFR certification نیستند.
+8. پیشنهاد قدم بعدی محدود و rule-based: continue، practice، review، remediate یا reassess؛ هر تصمیم دارای rationale، evidence references و policy version.
+9. حداقل یک delayed-recall check و یک transfer task با محرک تازه و معیار هم‌تراز. این‌ها فقط در صورتی evidence محسوب می‌شوند که scoring و ذخیره‌سازی‌شان از مسیر backend معتبر انجام شود.
+10. صفحه پیشرفت که نشان دهد «در این وظیفه چه عملکردی داشتم / چه شواهدی داریم / قدم بعدی چیست / چه چیزی هنوز نامعلوم است».
 
 ### خارج از MVP
 
@@ -160,34 +162,43 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 - R2، Queues، KV یا Durable Objects به‌عنوان وابستگی جدید، مگر نیاز اثبات‌شده و بررسی هزینه/تأیید جداگانه.
 - ادعای گواهی رسمی CEFR.
 
-### محدودیت مهم baseline
+### محدودیت مهم baseline و دامنه ادعا
 
-`packages/learning-core` دارای validatorهای ساختاری برای هفت نوع exercise و یک الگوی هشت‌مرحله‌ای lesson است؛ این validatorها به معنی پشتیبانی API بک‌اند از همه انواع exercise نیستند. پاسخ‌ها، answer keyها و grading باید از pipeline موجود backend عبور کنند. MVP نباید با انتقال answer key به frontend یا grading کلاینتی، محدودیت فعلی را دور بزند.
+`packages/learning-core` دارای validatorهای ساختاری برای هفت نوع exercise و یک الگوی هشت‌مرحله‌ای lesson است؛ این validatorها به معنی پشتیبانی API بک‌اند از همه انواع exercise نیستند. README این بسته نیز صریحاً می‌گوید validatorها ساختار محتوا را بررسی می‌کنند، نه submission یا grading پاسخ زبان‌آموز. Authoring API فعلی فقط نسخه سؤال multiple-choice را پشتیبانی می‌کند.
+
+بنابراین اولین vertical slice باید به یک مسیر objective که backend فعلی واقعاً author، publish، attempt و grade می‌کند محدود شود. برای نمونه، A2 می‌تواند سنجش انتخاب عبارت مناسب برای درخواست clarification را در یک گفت‌وگوی نو و هم‌سطح بسنجد؛ این شاهد فقط انتخاب/درک در آن وظیفه را نشان می‌دهد، نه توانایی مکالمه شفاهی.
+
+پاسخ آزاد Writing/Speaking تا زمان ساخت مسیر evaluator مجاز، rubric نسخه‌دار، ثبت provenance، اعتراض/بازبینی و سیاست retention/deletion، در MVP فقط فعالیت تمرینی بدون نمره و بدون اثر بر وضعیت proficiency خواهد بود. Content reviewer در workflow انتشار محتوا، خودبه‌خود نقش ارزیاب عملکرد زبان‌آموز را ندارد. Answer key و grading هرگز به frontend منتقل نمی‌شوند.
 
 ## 6. مدل سنجش مزیت رقابتی
 
-تمام اهداف عددی زیر **فرضیه و آستانه آزمایشی اولیه** هستند؛ baseline نداریم تا زمانی که cohort آزمایشی اندازه‌گیری شود. این اعداد تضمین علمی یا ادعای برتری نسبت به رقبا نیستند.
+هیچ آستانه اثربخشی عددی پیش از تعیین baseline، ابزار سنجش، نمونه و تحلیل مناسب، معیار قبولی محسوب نمی‌شود. اعداد اولیه صرفاً برای برنامه‌ریزی usability می‌توانند استفاده شوند و نباید به ادعای یادگیری یا برتری محصول تبدیل شوند.
 
 ### 6.1 North Star Metric
 
-**Verified Outcome Progress (VOP):** تعداد Outcomeهای متمایزی که یک زبان‌آموز در یک بازه، برای آن‌ها شواهد کافی و معتبر مطابق policy نسخه‌دار ارائه کرده است.
+**Evidence-Qualified Outcome Demonstration Rate (EQODR):** نسبت زوج‌های «زبان‌آموز × Outcome هدف‌گذاری‌شده» که معیارهای شواهد از پیش ثبت‌شده را در همان زمینه و نسخه وظیفه برآورده کرده‌اند، به کل زوج‌های واجد شرایط در cohort و بازه سنجش.
+
+فرمول:
+
+`EQODR = qualifying learner-outcome pairs / eligible assigned learner-outcome pairs`
 
 قواعد:
-- completion درس، تعداد login یا تعداد پاسخ به‌تنهایی VOP نیست.
-- self-assessment به‌تنهایی VOP تولید نمی‌کند.
-- هر Outcome فقط در صورت عبور از معیارهای evidence requirements وارد شمارش می‌شود.
-- گزارش باید همراه تعداد Outcomeهای دارای شواهد ناکافی و نرخ reassessment باشد تا پیشرفت بیش‌برآورد نشود.
-- VOP برای مقایسه افراد با دوره‌ها یا دشواری متفاوت بدون normalization مناسب استفاده نشود.
+- فهرست Outcomeهای واجد شرایط و evidence requirements باید پیش از شروع cohort تثبیت شود تا denominator بعداً دست‌کاری نشود.
+- completion درس، login، تعداد پاسخ و self-assessment به‌تنهایی صورت کسر را افزایش نمی‌دهند.
+- demonstrated یعنی «معیار این وظیفه/زمینه مشخص برآورده شد»؛ نه mastery عمومی یا سطح CEFR.
+- نتایج بر حسب Outcome، سطح، نوع فعالیت و دشواری گزارش شوند؛ مقایسه خام بین Outcomeهای ناهمسان ممنوع است.
+- insufficient evidence، missing follow-up و reassessment جداگانه گزارش شوند.
+- این شاخص در MVP فقط Outcomeهایی را شامل می‌شود که evidence آن‌ها از مسیر backend معتبر ثبت شده باشد.
 
 ### 6.2 شاخص‌های یادگیری
 
 | شاخص | تعریف عملیاتی | معیار اولیه آزمایش |
 |---|---|---|
-| Delayed Recall Rate | نسبت پاسخ‌های معتبر در آزمون تأخیری به موارد قابل ارزیابی | baseline در cohort؛ سپس هدف بهبود نسبی ۱۰٪ |
-| Transfer Success | درصد موفقیت در وظیفه جدید با Outcome مشابه | baseline در سه pilot؛ سپس بهبود نسبت به تمرین صرفاً تکراری |
-| Evidence Coverage | سهم Outcomeهای هدف با حداقل شاهد موردنیاز | حداقل ۸۰٪ در پایان pilot برای Outcomeهای منتخب |
-| Reassessment Rate | سهم وضعیت‌هایی که به علت شواهد متناقض/قدیمی نیازمند ارزیابی مجددند | پایش؛ کاهش مصنوعی آن هدف نیست |
-| Feedback Actionability | سهم کاربران که می‌توانند پس از feedback اقدام اصلاحی درست را تشخیص دهند | حداقل ۷۰٪ در usability pilot |
+| Delayed Recall Rate | پاسخ صحیح در آزمون هم‌تراز پس از فاصله زمانی از پیش تعیین‌شده | baseline و فاصله زمانی/فرم آزمون از پیش ثبت شود؛ بدون هدف عددی تا baseline |
+| Transfer Success | موفقیت در وظیفه تازه با Outcome یکسان و دشواری هم‌تراز | محرک جدید باید واقعاً متفاوت باشد؛ نتیجه فقط به همان نوع انتقال محدود شود |
+| Evidence Coverage | سهم زوج‌های learner–outcome که شواهد الزامی‌شان کامل است | پایش توصیفی؛ target بعد از baseline و ممیزی کیفیت تعیین شود |
+| Reassessment Rate | سهم تصمیم‌هایی که به علت شواهد متناقض/قدیمی نیازمند ارزیابی مجددند | پایش؛ نرخ پایین‌تر لزوماً بهتر نیست |
+| Feedback Actionability | سهم کاربران که پس از feedback اقدام اصلاحی مناسب را تشخیص می‌دهند | usability metric؛ آستانه پس از تعریف task و rubric تعیین شود |
 
 ### 6.3 شاخص‌های محصول
 
@@ -195,7 +206,7 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 |---|---|---|
 | Activation | کاربر جدید که اولین فعالیت را شروع و یک پاسخ معتبر ثبت می‌کند | baseline و سپس بهبود cohort به cohort |
 | First Outcome Evidence | زمان از شروع تا اولین شاهد معتبر | کاهش بدون کاهش کیفیت |
-| Next-step comprehension | کاربر دلیل پیشنهاد قدم بعدی را درست توضیح می‌دهد | حداقل ۸۰٪ در usability pilot |
+| Next-step comprehension | کاربر دلیل پیشنهاد قدم بعدی را درست توضیح می‌دهد | معیار usability؛ آستانه پس از تعریف پروتکل و rubric تعیین شود |
 | Weekly meaningful learning | حداقل یک فعالیت معنادار همراه شاهد معتبر در هفته | گزارش cohort؛ نه بهینه‌سازی کور برای streak |
 | 7/28-day retention | بازگشت cohort در روز ۷/۲۸ | baseline؛ مقایسه نسخه‌های محصول |
 | Accessibility defects | خطاهای مانع استفاده در RTL/LTR، کیبورد و screen reader | صفر مانع بحرانی شناخته‌شده در release pilot |
@@ -222,12 +233,12 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 
 ### 6.6 طرح آزمایش
 
-1. ابتدا ۵ تا ۱۰ کاربر برای usability و کشف خطا؛ این نمونه برای ادعای اثربخشی کافی نیست.
-2. سپس cohort آزمایشی هدفمند با baseline مشخص؛ اندازه نمونه بر اساس توان آماری و اثر مورد انتظار تعیین شود.
-3. برای مقایسه، گروه/نسخه مقایسه باید Outcome، سطح دشواری، زمان صرف‌شده و دسترسی به محتوا را تا حد ممکن همسان نگه دارد.
-4. delayed recall و transfer task باید در طراحی اولیه باشند؛ فقط satisfaction و completion کافی نیستند.
-5. نتایج بر حسب سطح و Outcome گزارش شوند؛ از نتیجه‌گیری کلی بر اساس یک درس یا یک cohort کوچک پرهیز شود.
-6. معیار توقف: grading نامعتبر، نقض حریم خصوصی، شکاف دسترسی، یا افزایش مصرفی که سلامت داده‌های اصلی را تهدید کند.
+1. ابتدا ۵ تا ۱۰ کاربر فقط برای usability و کشف خطا؛ این نمونه برای ادعای اثربخشی یا تعیین نرخ یادگیری کافی نیست.
+2. سپس cohort با baseline و پروتکل از پیش ثبت‌شده؛ اندازه نمونه بر اساس اثر مورد انتظار، پراکندگی داده و توان آماری تعیین شود.
+3. مقایسه باید Outcome، سطح دشواری، نوع پاسخ، زمان مواجهه و دسترسی به محتوا را تا حد ممکن همسان نگه دارد.
+4. delayed recall و transfer با فرم‌های موازی و rubric یکسان سنجیده شوند؛ novelty صرف یا تغییر واژه‌ها به‌تنهایی transfer را اثبات نمی‌کند.
+5. نتایج بر حسب Outcome، سطح و نوع evidence گزارش شوند؛ از نتیجه‌گیری کلی بر اساس یک درس یا cohort کوچک پرهیز شود.
+6. معیار توقف: grading نامعتبر، نشت داده، نقض حریم خصوصی، شکاف دسترسی یا مصرفی که سلامت داده‌های اصلی را تهدید کند.
 
 ## 7. معماری اجرایی MVP
 
@@ -270,7 +281,6 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 | D1 | ۵ میلیون ردیف خوانده‌شده در روز؛ ۱۰۰٬۰۰۰ ردیف نوشته‌شده در روز؛ ۵۰۰ MB برای هر DB؛ ۵ GB مجموع storage؛ ۱۰ DB؛ ۵۰ query در هر invocation | index، pagination، projectionهای محدود، batch و پایش row metrics |
 | D1 concurrency | هر دیتابیس ذاتاً single-threaded و queryها sequential | اندازه‌گیری query latency و queueing؛ ظرفیت جهانی فرض نشود |
 | D1 Time Travel | ۷ روز در Free | backup/export و recovery عملیاتی جداگانه طراحی و تمرین شود؛ Time Travel تنها برنامه بازیابی نیست |
-| Workers Logs | ۲۰۰٬۰۰۰ log events/day و retention سه‌روزه طبق pricing فعلی | log ساختاریافته و کم‌حجم؛ متن پاسخ/PII در log ثبت نشود |
 | Workers AI | در MVP استفاده نمی‌شود | هیچ وابستگی به AI یا هزینه/سهمیه آن وجود ندارد |
 | R2 / Queues / KV / Durable Objects | در MVP به‌عنوان وابستگی فعال استفاده نمی‌شوند | تنها با نیاز اثبات‌شده، بررسی رسمی سهمیه و ADR/approval بعدی |
 
@@ -281,7 +291,7 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 - Workers pricing: https://developers.cloudflare.com/workers/platform/pricing/
 - D1 free quota enforcement: https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/
 
-نکته: عبور از سقف روزانه D1 در Free می‌تواند queryهای D1 را تا reset روزانه با خطا مواجه کند؛ بنابراین graceful degradation باید قبل از pilot آزمایش شود. این سیستم نباید خودکار به پلن پولی ارتقا یابد.
+نکته عملیاتی: از ۱ سپتامبر ۲۰۲۶، عبور حساب از سقف روزانه D1 Free برای rows read یا rows written باعث خطای queryها تا reset در نیمه‌شب UTC می‌شود؛ داده ذخیره‌شده حذف نمی‌شود. در این وضعیت، readهای عمومیِ cacheable ممکن است ادامه یابند، اما attempt/evidence/progress write که در D1 ثبت نشده نباید موفق اعلام شود. MVP باید عملیات وابسته به write را fail-closed کند، خطای قابل فهم بدهد و retry idempotent را پس از رفع محدودیت ممکن سازد؛ صف محلیِ غیرقابل‌اعتماد نباید به‌عنوان progress قطعی معرفی شود. هیچ ارتقای خودکار یا fallback پولی مجاز نیست.
 
 ## 9. نقشه راه مبتنی بر گیت
 
@@ -316,21 +326,24 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 
 ### Phase 3 — Minimal Vertical Slice
 
-- انتخاب یک Outcome A1 و ساخت کامل چرخه در API/Frontend موجود.
-- استفاده از backend attempt/grading موجود برای فعالیت objective پشتیبانی‌شده.
-- ثبت evidence و نمایش next-step rationale.
+- ابتدا routeهای موجود و نوع سؤال پشتیبانی‌شده در API بررسی شوند؛ از ساخت قرارداد UI قبل از اثبات backend support خودداری شود.
+- یک Outcome محدود انتخاب شود که با پاسخ objective قابل سنجش باشد؛ برای مثال تشخیص پاسخ مناسب به درخواست clarification در یک مکالمه نو.
+- همان Outcome با یک task تأخیری و یک محرک transfer هم‌تراز سنجیده شود؛ ادعا فقط درباره عملکرد در همین وظیفه/زمینه باشد.
+- evidence و rationale تصمیم بعدی به attempt و version دقیق متصل شوند.
+- پاسخ آزاد تولیدی در این slice نمره یا proficiency ایجاد نمی‌کند.
 - بدون migration مگر پس از اثبات gap در schema فعلی؛ اگر migration لازم شد، forward-only و با تست Local D1.
 
-**Gate:** مسیر end-to-end، cross-user isolation، idempotency و recovery تست شوند.
+**Gate:** مسیر end-to-end، cross-user isolation، idempotency، grading correctness و fail-closed در خطای D1 تست شوند.
 
-### Phase 4 — Three Pilot Lessons
+### Phase 4 — Three Pilot Contexts
 
-- تکمیل pilotهای A1، A2 و B1.
-- افزودن delayed recall و transfer task.
-- تست RTL/LTR، دسترسی‌پذیری و شبکه ضعیف.
-- بازبینی محتوایی و زبانی توسط انسان.
+- تکمیل contextهای A1، A2 و B1 با Outcome و taskهای صریحاً تعریف‌شده.
+- هر نوع evidence که backend grading آن را پشتیبانی نمی‌کند، صرفاً formative/unscored باقی بماند.
+- delayed recall و transfer با فرم‌های هم‌تراز و معیارهای از پیش ثبت‌شده اضافه شوند.
+- مسیر evaluator انسانی فقط در فاز مستقل با نقش مجاز، rubric نسخه‌دار، provenance، کنترل دسترسی و retention/deletion طراحی شود.
+- تست RTL/LTR، دسترسی‌پذیری و شبکه ضعیف؛ بازبینی محتوایی و زبانی توسط انسان.
 
-**Gate:** coverage شواهد، کیفیت rubric و فهم دلیل پیشنهاد بعدی قابل اندازه‌گیری باشد.
+**Gate:** coverage شواهد معتبر، محدودیت ادعاها، فهم دلیل پیشنهاد بعدی و صحت ارزیابی قابل ممیزی باشند.
 
 ### Phase 5 — Controlled Cohort
 
@@ -390,7 +403,7 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 ### تصمیم/پیشنهاد این سند؛ هنوز نباید پیاده‌سازی‌شده فرض شود
 
 - Outcome graph کامل.
-- Evidence model و VOP.
+- Evidence model و EQODR.
 - Learner proficiency profile مبتنی بر evidence.
 - Rule-based adaptive decision engine.
 - delayed recall/transfer pipeline سراسری.
@@ -400,9 +413,10 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 ## 13. تصمیم‌های بعدی
 
 1. تکمیل Learning Science Foundation و Evidence Register.
-2. تعریف Outcome Taxonomy و قراردادهای موفقیت برای سه pilot.
-3. طراحی Evidence model و policyهای proficiency.
-4. بررسی دقیق schema/API فعلی برای انتخاب vertical slice؛ بدون پیش‌فرض migration.
-5. اجرای یک vertical slice و سنجش مصرف واقعی.
-6. تصمیم‌گیری درباره ادامه pilot بر اساس شواهد، نه سلیقه.
+2. تعریف Outcome Taxonomy و success criteria برای سه pilot context.
+3. ممیزی endpointهای واقعی authoring/publish/attempt/grading و ثبت دقیق انواع پاسخ backend-supported.
+4. طراحی Evidence model و statusهای زمینه‌مند؛ بدون ادعای mastery.
+5. اجرای یک vertical slice objective و سنجش مصرف واقعی.
+6. افزودن productive evidence فقط پس از طراحی و تست مسیر evaluator مجاز.
+7. تصمیم‌گیری درباره ادامه pilot بر اساس شواهد، نه سلیقه.
 
