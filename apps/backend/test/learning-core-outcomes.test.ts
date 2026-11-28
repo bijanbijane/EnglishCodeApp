@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateLearningOutcome, validateOutcomeGraph, type LearningOutcome, type OutcomeRelation } from "../../../packages/learning-core/src/outcomes";
+import { validateLearningOutcome, validateOutcomeGraph, validateOutcomeTaskMapping, type LearningOutcome, type OutcomeRelation, type OutcomeTaskMapping } from "../../../packages/learning-core/src/outcomes";
 
 const validOutcome: LearningOutcome = {
   outcomeId: "a2.reception.clarification-selection",
@@ -92,5 +92,73 @@ describe("validateOutcomeGraph", () => {
     const result = validateOutcomeGraph(["a", "a"], []);
     expect(result.valid).toBe(false);
     expect(result.errors).toContain("Outcome ids in the graph must be unique.");
+  });
+});
+
+
+describe("validateOutcomeTaskMapping", () => {
+  const validMapping: OutcomeTaskMapping = {
+    mappingId: "a2-clarification-task-map",
+    version: 1,
+    outcomeId: validOutcome.outcomeId,
+    outcomeVersion: validOutcome.version,
+    lessonVersionId: "lesson-version-2026-01",
+    tasks: [{
+      questionVersionId: "question-version-clarification-01",
+      taskType: "multiple_choice",
+      evidenceType: "selected_response",
+      successCriterionIds: ["criterion-1"],
+    }],
+    supportedClaim: "Selects an appropriate clarification expression in the mapped written-dialogue multiple-choice task.",
+    excludedClaims: ["Does not demonstrate spontaneous spoken interaction.", "Does not establish general A2 proficiency."],
+  };
+
+  it("accepts a mapping pinned to exact outcome, lesson, question, and criterion versions", () => {
+    expect(validateOutcomeTaskMapping(validMapping, validOutcome)).toEqual({ valid: true, errors: [] });
+  });
+
+  it("rejects an outcome version mismatch", () => {
+    const result = validateOutcomeTaskMapping({ ...validMapping, outcomeVersion: 2 }, validOutcome);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("Mapping must reference the exact outcome id and version supplied for validation.");
+  });
+
+  it("rejects task types not supported by the current backend", () => {
+    const result = validateOutcomeTaskMapping({
+      ...validMapping,
+      tasks: [{ ...validMapping.tasks[0], taskType: "free_response" }],
+    }, validOutcome);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("Assessment task mapping 1 is invalid or unsupported.");
+  });
+
+  it("rejects unknown success criteria", () => {
+    const result = validateOutcomeTaskMapping({
+      ...validMapping,
+      tasks: [{ ...validMapping.tasks[0], successCriterionIds: ["missing-criterion"] }],
+    }, validOutcome);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("Assessment task mapping 1 references an unknown success criterion.");
+  });
+
+  it("rejects duplicate question-version references", () => {
+    const task = validMapping.tasks[0];
+    const result = validateOutcomeTaskMapping({
+      ...validMapping,
+      tasks: [task, { ...task, successCriterionIds: ["criterion-1"] }],
+    }, validOutcome);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("Duplicate question version mapping: question-version-clarification-01.");
+  });
+
+  it("requires bounded claims and explicit exclusions", () => {
+    const result = validateOutcomeTaskMapping({
+      ...validMapping,
+      supportedClaim: " ",
+      excludedClaims: [],
+    }, validOutcome);
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("A bounded supported claim is required.");
+    expect(result.errors).toContain("Excluded claims must be a non-empty array of unique, non-empty strings.");
   });
 });
