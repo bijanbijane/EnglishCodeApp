@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateLearningOutcome, validateOutcomeGraph, type LearningOutcome, type OutcomeRelation } from "../src/outcomes";
+import { validateLearningOutcome, validateOutcomeGraph, type LearningOutcome, type OutcomeRelation } from "../../../packages/learning-core/src/outcomes";
 
 const validOutcome: LearningOutcome = {
   outcomeId: "a2.reception.clarification-selection",
