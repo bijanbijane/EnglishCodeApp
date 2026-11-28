@@ -33,7 +33,7 @@ The seven exercise validators in `packages/learning-core/src/exercises.ts` are c
 | Progress projection | `user_progress` and completion batch | Implemented | Projection updates on the winning completion transition |
 | Immutable learning event | Migration `0016`, `learning_events` | Implemented | Only `lesson_attempt_completed`; not a general evidence ledger |
 | Learning outcome registry | No outcome tables/API in audited schema or API contract; pure TypeScript outcome contract now exists in `packages/learning-core/src/outcomes.ts` | Domain contract implemented; persistence/API not implemented | Requires governance, publication workflow, and backend mapping |
-| Outcome-to-question/activity linkage | No explicit outcome ID/version on question or attempt contract | Not implemented | Cannot reliably attribute current attempt evidence to a versioned outcome |
+| Outcome-to-question/activity linkage | Pure TypeScript `OutcomeTaskMapping` now binds exact outcome, lesson, question-version and criterion identifiers | Domain contract implemented; backend persistence and attempt snapshot attribution not implemented | Backend must verify question-to-lesson ownership and snapshot the mapping/version before it can attribute an attempt |
 | Delayed recall scheduling | No review scheduling endpoint/state in audited API | Not implemented | Must not be implied by current progress history |
 | Transfer probe/equivalence | No form-equivalence or transfer metadata contract | Not implemented | New wording alone is not proof of transfer |
 | Criterion-level evidence | No general evidence record, evaluator provenance, uncertainty, or limitation contract | Not implemented | Existing score is an attempt-level percentage |
@@ -105,10 +105,10 @@ The validators check authoring-data shape and answer-bearing fields. The package
 1. Review and freeze `OUTCOME-TAXONOMY.md`.
 2. **Implemented in this branch:** typed outcome, success-criterion, evidence-requirement, and graph-edge contracts in `packages/learning-core/src/outcomes.ts`.
 3. **Implemented in this branch:** pure validation for controlled vocabularies, positive version identity, observable criterion fields, evidence cardinality, known graph references, duplicate edges, and prerequisite-cycle detection.
-4. Add an explicit mapping from the A2 outcome version to existing lesson/question versions outside the public answer DTO.
+4. **Implemented as a pure domain contract:** `OutcomeTaskMapping` pins an outcome version to lesson and question version identifiers and the applicable success criteria. Next, implement a backend-owned mapping persistence/publication workflow only after Local D1 transaction and snapshot behavior are tested; never accept outcome IDs or evaluator authority from learner answer submissions.
 5. Keep evidence inference limits and the exact permitted A2 claim in the contract documentation.
 
-The new contracts do not provide persistence, API routes, publication governance, grading, learner evidence capture, or mastery decisions. Their tests are authored in `apps/backend/test/learning-core-outcomes.test.ts`; execution remains pending in a repository checkout.
+The new contracts now include `OutcomeTaskMapping`, which binds an exact outcome version to lesson/question version identifiers, supported task/evidence types, criterion IDs, and bounded claims. The validator cannot prove the question belongs to the lesson; a backend authoring/publication workflow must perform that scoped lookup. The contracts do not provide persistence, API routes, publication governance, grading, learner evidence capture, or mastery decisions. Their tests are authored in `apps/backend/test/learning-core-outcomes.test.ts`; execution remains pending in a repository checkout.
 
 ### Gate B — backend mapping and tests
 
