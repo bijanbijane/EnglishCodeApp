@@ -145,6 +145,8 @@ Delayed recall requires an actual elapsed-time record and a separate attempt. Tr
 - `packages/learning-core/src/types.ts`
 - `packages/learning-core/src/lesson-design.ts`
 - `packages/learning-core/src/exercises.ts`
+- `packages/learning-core/src/outcomes.ts`
+- `apps/backend/test/learning-core-outcomes.test.ts`
 - `database/migrations/0010_content_review_workflow.sql`
 - `database/migrations/0016_immutable_learning_events.sql`
 
