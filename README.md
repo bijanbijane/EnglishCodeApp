@@ -161,6 +161,8 @@ EnglishCodeApp/
 
 ## اسناد
 
+- [Learning Science Foundation](docs/product/LEARNING-SCIENCE-FOUNDATION.md)
+- [Learning Science Evidence Register](docs/product/LEARNING-SCIENCE-EVIDENCE-REGISTER.md)
 - [نمای معماری](docs/architecture/overview.md)
 - [ADR-0001: Cloudflare-native و Free-first](docs/decisions/ADR-0001-cloudflare-free-first.md)
 - [سیاست سهمیه و هزینه](docs/operations/free-tier-policy.md)
