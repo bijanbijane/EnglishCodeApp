@@ -11,8 +11,8 @@ const words = wordsData as WordEntry[];
 const mistakes = mistakesData as MistakeEntry[];
 const levelName = (level: number) => level === 1 ? "Beginner" : level === 2 ? "Intermediate" : "Advanced";
 
-export default function LearningContentModule({ onBack }: { onBack: () => void }) {
-  const [tab, setTab] = useState<Tab>("vocabulary");
+export default function LearningContentModule({ onBack, initialTab = "vocabulary" }: { onBack: () => void; initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("all");
   const [wordIndex, setWordIndex] = useState(0);
