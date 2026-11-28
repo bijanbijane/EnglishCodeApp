@@ -132,3 +132,13 @@
 - The source branch's essential behavior is present in main: setup always calls `setWebhook` with the configured `secret_token`, then verifies the resulting webhook URL and message updates.
 - Current main strengthens the flow by reading `getWebhookInfo` before mutation, distinguishing `registered` from `reconfigured`, and requiring the allowed-updates list to be exactly `["message"]` rather than merely containing `message`.
 - No patch is needed; this branch is upgraded to Fully integrated based on behavior review. No Telegram API call or remote webhook mutation was performed.
+
+
+## Addendum — documentation merge checkpoint (2026-11-28)
+
+- PR #46 added this 48-branch inventory and was merged as `9500e30e460e9642b52d88d369dd1a8b405805f6`.
+- PR #47 verified the exact Git blob identity of the server-side exercise contracts/tests and confirmed the current smoke script supersedes the three legacy branch variants; merged as `a5f6e6843b46281594aa3a4469708b425df0fb7a`.
+- PR #48 verified the current Telegram webhook setup reapplies the configured secret and performs stricter post-registration checks; merged as `956402ff085e768ca1afb6bd9570ce19f57d4201`.
+- Current main SHA at this checkpoint: `956402ff085e768ca1afb6bd9570ce19f57d4201`.
+- Main combined-status lookup returned no status entries for this final documentation merge. This is not evidence of a green post-merge CI run.
+- No application code, database schema, migration, seed, secret, runtime environment or deployment was changed by PRs #46–#48.
