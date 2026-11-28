@@ -170,3 +170,4 @@ EnglishCodeApp/
 - [Backend data model](docs/backend/DATA-MODEL.md)
 - [Backend security baseline](docs/backend/SECURITY.md)
 - [Backend operations](docs/backend/OPERATIONS.md)
+- [Outcome backend integration design (proposed)](docs/backend/OUTCOME-INTEGRATION-DESIGN.md)
