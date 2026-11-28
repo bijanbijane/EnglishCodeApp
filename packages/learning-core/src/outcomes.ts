@@ -129,9 +129,9 @@ function isUniqueTextArray(value: unknown): value is string[] {
     new Set(value).size === value.length;
 }
 
-function isEnumArray<T extends string>(value: unknown, allowed: Set<string>): value is T[] {
+function isEnumArray<T extends string>(value: unknown, allowed: Set<string>, allowEmpty = false): value is T[] {
   return Array.isArray(value) &&
-    value.length > 0 &&
+    (allowEmpty || value.length > 0) &&
     value.every((item) => typeof item === "string" && allowed.has(item)) &&
     new Set(value).size === value.length;
 }
@@ -147,7 +147,7 @@ export function validateLearningOutcome(input: unknown): ValidationResult {
   }
   if (!STATUS_SET.has(String(input.status))) errors.push("Outcome status is not supported.");
   if (!DOMAIN_SET.has(String(input.primaryDomain))) errors.push("Primary outcome domain is not supported.");
-  if (!isEnumArray<OutcomeDomain>(input.secondaryDomains, DOMAIN_SET)) {
+  if (!isEnumArray<OutcomeDomain>(input.secondaryDomains, DOMAIN_SET, true)) {
     errors.push("Secondary domains must be a non-empty array of unique supported domains.");
   }
   if (!isEnumArray<OutcomeSkill>(input.skills, SKILL_SET)) {
@@ -169,7 +169,7 @@ export function validateLearningOutcome(input: unknown): ValidationResult {
       }
     });
   }
-  if (!isEnumArray<OutcomeResourceDimension>(input.resourceDimensions, RESOURCE_SET)) {
+  if (!isEnumArray<OutcomeResourceDimension>(input.resourceDimensions, RESOURCE_SET, true)) {
     errors.push("Resource dimensions must be a non-empty array of unique supported values.");
   }
   if (!Array.isArray(input.successCriteria) || input.successCriteria.length === 0) {
