@@ -275,3 +275,78 @@ export function validateOutcomeGraph(
 
   return { valid: errors.length === 0, errors };
 }
+
+/**
+ * Binds one versioned learning outcome to immutable, versioned assessment content.
+ * This is authoring/domain metadata only; persistence and attempt attribution are
+ * backend responsibilities. The current backend supports multiple-choice tasks only.
+ */
+export interface OutcomeTaskMapping {
+  mappingId: string;
+  version: number;
+  outcomeId: string;
+  outcomeVersion: number;
+  lessonVersionId: string;
+  tasks: OutcomeTaskReference[];
+  supportedClaim: string;
+  excludedClaims: string[];
+}
+
+export interface OutcomeTaskReference {
+  questionVersionId: string;
+  taskType: "multiple_choice";
+  evidenceType: "selected_response";
+  successCriterionIds: string[];
+}
+
+/**
+ * Validates mapping metadata against the exact outcome version it references.
+ * It cannot prove that the referenced question version belongs to the lesson;
+ * the backend must enforce that with a scoped database lookup before publication.
+ */
+export function validateOutcomeTaskMapping(
+  input: unknown,
+  outcome: LearningOutcome,
+): ValidationResult {
+  const errors: string[] = [];
+  if (!isRecord(input)) return { valid: false, errors: ["Outcome task mapping must be an object."] };
+
+  if (!hasText(input.mappingId)) errors.push("Mapping id is required.");
+  if (!Number.isInteger(input.version) || (input.version as number) < 1) {
+    errors.push("Mapping version must be a positive integer.");
+  }
+  if (input.outcomeId !== outcome.outcomeId || input.outcomeVersion !== outcome.version) {
+    errors.push("Mapping must reference the exact outcome id and version supplied for validation.");
+  }
+  if (!hasText(input.lessonVersionId)) errors.push("A lesson version id is required.");
+  if (!Array.isArray(input.tasks) || input.tasks.length === 0) {
+    errors.push("At least one versioned assessment task is required.");
+  } else {
+    const questionVersionIds = new Set<string>();
+    const knownCriterionIds = new Set(outcome.successCriteria.map((criterion) => criterion.id));
+    input.tasks.forEach((task, index) => {
+      if (!isRecord(task) ||
+        !hasText(task.questionVersionId) ||
+        task.taskType !== "multiple_choice" ||
+        task.evidenceType !== "selected_response" ||
+        !isUniqueTextArray(task.successCriterionIds) ||
+        task.successCriterionIds.length === 0) {
+        errors.push(`Assessment task mapping ${index + 1} is invalid or unsupported.`);
+        return;
+      }
+      if (questionVersionIds.has(task.questionVersionId)) {
+        errors.push(`Duplicate question version mapping: ${task.questionVersionId}.`);
+      }
+      questionVersionIds.add(task.questionVersionId);
+      if (task.successCriterionIds.some((criterionId) => !knownCriterionIds.has(criterionId))) {
+        errors.push(`Assessment task mapping ${index + 1} references an unknown success criterion.`);
+      }
+    });
+  }
+  if (!hasText(input.supportedClaim)) errors.push("A bounded supported claim is required.");
+  if (!isUniqueTextArray(input.excludedClaims) || input.excludedClaims.length === 0) {
+    errors.push("Excluded claims must be a non-empty array of unique, non-empty strings.");
+  }
+
+  return { valid: errors.length === 0, errors };
+}
