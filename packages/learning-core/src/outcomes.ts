@@ -148,7 +148,7 @@ export function validateLearningOutcome(input: unknown): ValidationResult {
   if (!STATUS_SET.has(String(input.status))) errors.push("Outcome status is not supported.");
   if (!DOMAIN_SET.has(String(input.primaryDomain))) errors.push("Primary outcome domain is not supported.");
   if (!isEnumArray<OutcomeDomain>(input.secondaryDomains, DOMAIN_SET, true)) {
-    errors.push("Secondary domains must be a non-empty array of unique supported domains.");
+    errors.push("Secondary domains must be an array of unique supported domains.");
   }
   if (!isEnumArray<OutcomeSkill>(input.skills, SKILL_SET)) {
     errors.push("Skills must be a non-empty array of unique supported skills.");
@@ -170,7 +170,7 @@ export function validateLearningOutcome(input: unknown): ValidationResult {
     });
   }
   if (!isEnumArray<OutcomeResourceDimension>(input.resourceDimensions, RESOURCE_SET, true)) {
-    errors.push("Resource dimensions must be a non-empty array of unique supported values.");
+    errors.push("Resource dimensions must be an array of unique supported values.");
   }
   if (!Array.isArray(input.successCriteria) || input.successCriteria.length === 0) {
     errors.push("At least one success criterion is required.");
