@@ -43,14 +43,16 @@ The product promise is to show what performance a learner has demonstrated in a 
 
 ## MVP decision
 
-The MVP validates a narrow vertical slice rather than building a broad catalog.
+The MVP validates a narrow evidence pipeline, not the full competitive promise. An objective-only first slice can validate Outcome-to-evidence plumbing and context-specific recognition/comprehension, but cannot establish productive communication, speaking ability, or the effectiveness of the full Integrated Learning Intelligence model. Those claims require later valid productive/interactive assessment and cohort evidence.
 
 Pilot contexts:
 - A1: introducing oneself and exchanging personal information.
 - A2: requesting information and repairing misunderstanding.
 - B1: expressing an opinion, supporting it, and responding to a counter-view.
 
-MVP includes versioned outcomes, typed activity contracts, bilingual canonical content, and a narrow objective vertical slice using only activity types that the existing backend authoring, publication, attempt, and grading APIs actually support. Evidence records and next-step decisions are limited to those server-confirmed attempts. A delayed-recall check and a novel, difficulty-matched transfer task may be included only when they use that same supported assessment path. Unscored free-text Apply prompts may be used for formative UX, but they do not contribute to proficiency status or the North Star metric. Productive evidence requires a separately implemented authorized evaluator workflow, versioned rubric, provenance, access controls, and retention/deletion policy.
+The first vertical slice is an A2 objective task: select an appropriate clarification phrase in a novel written dialogue, then complete a delayed-recall check and a difficulty-matched transfer item through the existing backend-supported objective pipeline. This measures recognition/selection in that defined context only. It is not evidence of spoken interaction or broad A2 proficiency.
+
+MVP includes versioned outcomes, typed activity contracts, bilingual canonical content, and a narrow objective vertical slice using only activity types that the existing backend authoring, publication, attempt, and grading APIs actually support. Evidence records and next-step decisions are limited to those server-confirmed attempts. A delayed-recall check and a novel, difficulty-matched transfer task may be included only when they use that same supported assessment path. The objective-only MVP does not validate the complete Real-World Communication pillar or the full Integrated Learning Intelligence value proposition. Unscored free-text Apply prompts may be used for formative UX, but they do not contribute to proficiency status or the North Star metric. Productive evidence requires a separately implemented authorized evaluator workflow, versioned rubric, provenance, access controls, and retention/deletion policy.
 
 MVP excludes AI tutoring/grading, speech recognition, pronunciation scoring, audio capture/storage, paid services, payment, social feed, public leaderboards, and new Cloudflare products unless separately justified and approved.
 
