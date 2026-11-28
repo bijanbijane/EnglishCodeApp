@@ -22,9 +22,9 @@
 | Remote branch | Tip SHA | Merge base | Ahead / behind | Unique change area observed | Disposition / evidence |
 |---|---|---|---:|---|---|
 | `main` | `28f0338948991e05a34e00ea0b17d48b1456d174` | — | 0 / 0 | Current baseline | Baseline |
-| `backend/dev-live-smoke` | `87bc70a7fb17c88073d73c7e01fe2f8a9f969cea` | `688ef4f59dba3d8465bd30b84cfb9ea07fc428f4` | 1 / 94 | Development HTTP smoke script variant | Partially integrated — remaining script differences require exact-content comparison; main already has development smoke coverage |
-| `backend/dev-live-smoke-v2` | `61202451cb7033a5c600d0cf4c96de598a5b27f3` | `b5967103ba46b1479008fc3dd862385ace4a7607` | 1 / 90 | Earlier smoke script variant | Partially integrated — superseded variant; compare against current smoke script before porting |
-| `backend/dev-live-smoke-v3` | `33128a6495cbaa35895df59bb301c89f258f8508` | `29c2b756d21aa0282d704d196acd8226dfad7bed` | 1 / 89 | Latest smoke script variant | Partially integrated — main smoke test exists; exact target/config differences remain to be verified |
+| `backend/dev-live-smoke` | `87bc70a7fb17c88073d73c7e01fe2f8a9f969cea` | `688ef4f59dba3d8465bd30b84cfb9ea07fc428f4` | 1 / 94 | Development HTTP smoke script variant | Fully integrated — current main smoke script covers the same six HTTP/privacy checks and adds bounded retry handling; main blob SHA `98682c597ec64ad329be9dd159de7477aba47ad2` |
+| `backend/dev-live-smoke-v2` | `61202451cb7033a5c600d0cf4c96de598a5b27f3` | `b5967103ba46b1479008fc3dd862385ace4a7607` | 1 / 90 | Earlier smoke script variant | Fully integrated — current main smoke script is a behavioral superset with bounded retry handling; main blob SHA `98682c597ec64ad329be9dd159de7477aba47ad2` |
+| `backend/dev-live-smoke-v3` | `33128a6495cbaa35895df59bb301c89f258f8508` | `29c2b756d21aa0282d704d196acd8226dfad7bed` | 1 / 89 | Latest smoke script variant | Fully integrated — current main smoke script is a behavioral superset with bounded retry handling; main blob SHA `98682c597ec64ad329be9dd159de7477aba47ad2` |
 | `ci/backend-wrangler-dry-run` | `33ff18b109cb629b2bc4caf6418585e436e618ad` | `15b9b47c32e5f0a04542d946d61679f62b15f47c` | 1 / 15 | Backend CI Wrangler dry-run | Already present in main — verified against current backend CI policy |
 | `docs/a1-assessment-mainline-reconciliation` | `1adc37f6a80ffca3795d72d7415b2b35bac1e4a2` | `15b9b47c32e5f0a04542d946d61679f62b15f47c` | 1 / 15 | Assessment contract reconciliation | Partially integrated — A1 contract docs were added with PR #28; remaining branch wording requires comparison with current contracts |
 | `docs/backend-architecture-v2` | `2f3ebb4149d95503680b348955624b159e233b3e` | `60b0e22c04667e148f64e631ae9bd5ff09b1f084` | 1 / 742 | Legacy backend architecture and implementation plan | Reimplemented in main — current modular backend architecture supersedes V2; no wholesale merge |
@@ -48,7 +48,7 @@
 | `feat/immutable-learning-events-mainline` | `facb4e2882caa030aa9a00b9653bd8650ae9afd0` | `f3671f2194e562fc194d23e9602b768455d8e483` | 21 / 21 | Canonical immutable completion events and migration 0016 | Fully integrated — PR #25 merged as `732199089f82fe57b2fea89f33fcdedad1713e45`; migration 0016 is present in main |
 | `feat/minimal-app-foundation` | `661effff51d1582db197b46639c1bb768fd75de1` | `49c19b17a78129a68c10a467cf894593959ad205` | 1 / 798 | Early lesson/answer vertical slice | Reimplemented in main — current API, attempts and React application supersede this initial scaffold |
 | `feat/open-learning-content-module` | `13a8984639555b7f2b0f05a447b8f4b83d51f319` | `f3671f2194e562fc194d23e9602b768455d8e483` | 65 / 21 | Supplementary open learning content, source register and content sync | Fully integrated — PR #21 merged as `06925ec6e28030b35348a1fdbabcc001e5074382` |
-| `feat/server-side-exercise-contracts` | `42426bd78b9a2b1ec345c3fb99d27811c60cb636` | `15b9b47c32e5f0a04542d946d61679f62b15f47c` | 4 / 15 | Learning-core exercise contracts and backend exercise tests | Partially integrated — retain as a separate port candidate; confirm whether contracts/tests are in main and prove backend-only answer-key/grading behavior before claiming completion |
+| `feat/server-side-exercise-contracts` | `42426bd78b9a2b1ec345c3fb99d27811c60cb636` | `15b9b47c32e5f0a04542d946d61679f62b15f47c` | 4 / 15 | Learning-core exercise contracts and backend exercise tests | Fully integrated — both `packages/learning-core/src/exercises.ts` and `apps/backend/test/learning-exercises.test.ts` are present in main with byte-identical Git blob SHAs to this branch (`9cce7ff917ffcfd62ffbca9e97f066ad948ccfef` and `7bdc2fa526f8a73237a8d9a3fefa8d757b783c22`) |
 | `feat/telegram-learning-experience` | `6fe1c7ff45c3d9bbb28eac38fb63f0234a6fcf25` | `60b0e22c04667e148f64e631ae9bd5ff09b1f084` | 10 / 742 | Telegram Mini App and frontend architecture docs | Reimplemented in main — current platform adapter and accepted docs supersede this old documentation branch |
 | `feat/telegram-start-mini-app-launch` | `84389d31ab1217b1bb1ee7dbd46f581a167d11e1` | `ac348f70a6839abeb38241fb5561debc60881d7d` | 3 / 49 | Webhook Mini App launch button changes | Reimplemented in main — PR #24 adds environment-bound HTTPS URL validation and safe omission on invalid config |
 | `feat/telegram-webhook-dev` | `dbaf2c6e6d5c5ddc048d9e81067b9e9afd8a1b49` | `dbaf2c6e6d5c5ddc048d9e81067b9e9afd8a1b49` | 0 / 55 | Development Telegram webhook | Already present in main — verified; branch tip is an ancestor |
@@ -116,3 +116,11 @@
 - Remote branches inventoried: 48 non-main + main.
 - PR #45 safely merged during this execution.
 - This matrix does not claim every remote branch is fully integrated: the remaining partial and blocked rows are explicit work items.
+
+
+## Addendum — targeted content identity checks (2026-11-28)
+
+- The three development smoke-script branch variants were fetched and compared with main. Main's `scripts/smoke_backend_dev.mjs` (blob `98682c597ec64ad329be9dd159de7477aba47ad2`) exercises the same six HTTP and answer-material privacy checks as the branch variants and adds bounded retry behavior for transient 404/502/503/504/network failures. The branch versions are therefore superseded by the more resilient main implementation; no patch is needed.
+- `packages/learning-core/src/exercises.ts` from `feat/server-side-exercise-contracts` and main has the same blob SHA `9cce7ff917ffcfd62ffbca9e97f066ad948ccfef`.
+- `apps/backend/test/learning-exercises.test.ts` from that branch and main has the same blob SHA `7bdc2fa526f8a73237a8d9a3fefa8d757b783c22`.
+- These exact blob matches upgrade those rows from pending comparison to verified integration. The remaining blocked items in PR #20 and PR #22 are unchanged.
