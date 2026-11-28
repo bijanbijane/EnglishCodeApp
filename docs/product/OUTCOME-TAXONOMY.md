@@ -153,7 +153,7 @@ These pilot contexts test taxonomy coverage; they do not imply that all three ar
 
 ## 10. First A2 outcome contract (human-readable)
 
-**Provisional ID:** `a2.interaction.clarification-selection`  
+**Provisional ID:** `a2.reception.clarification-selection`  
 **Version:** `0.1-draft`  
 **Primary domain:** Reception  
 **Skill:** Reading  
