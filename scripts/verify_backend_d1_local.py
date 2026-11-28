@@ -957,7 +957,8 @@ def main():
                 "INSERT INTO user_roles (id,user_id,role,granted_by) VALUES "
                 f"('local-admin-role','{second_user_id}','admin',NULL),"
                 f"('local-reviewer-role','{second_user_id}','content_reviewer',NULL),"
-                f"('local-author-role','{user_id}','content_author',NULL);",
+                f"('local-author-role','{user_id}','content_author',NULL),"
+                f"('local-author-reviewer-role','{user_id}','content_reviewer',NULL);",
                 encoding="utf-8",
             )
             run([
@@ -1084,6 +1085,34 @@ def main():
             assert review_detail["data"]["lesson"]["version"] == 2
             assert review_detail["data"]["questions"][0]["answerKey"] == "a"
 
+            # An administrator cannot publish a request while it is still pending.
+            expect_status(
+                request(
+                    "POST", f"/api/v1/admin/content/reviews/{review_request_id}/publish",
+                    second_token, {},
+                ),
+                409,
+                "refuse publication before reviewer approval",
+            )
+            still_original = expect_status(
+                request("GET", "/api/v1/lessons/lesson-greetings-001"),
+                200,
+                "published lesson remains unchanged while review is pending",
+            )
+            assert still_original["data"]["title"] == public_lesson["data"]["title"]
+
+            # Even when the author also holds the reviewer role, self-review is forbidden.
+            self_review = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/content/reviews/{review_request_id}/decision",
+                    token,
+                    {"decision": "approve"},
+                ),
+                403,
+                "prevent author self-review",
+            )
+            assert self_review.get("error", {}).get("code") == "SELF_REVIEW_FORBIDDEN"
+
             decision = expect_status(
                 request(
                     "POST", f"/api/v1/admin/content/reviews/{review_request_id}/decision",
@@ -1120,6 +1149,73 @@ def main():
             assert "answer_key" not in json.dumps(released_lesson)
             assert "answerKey" not in json.dumps(released_lesson)
 
+            # A rejected revision must never replace the currently published version.
+            rejected_draft = expect_status(
+                request(
+                    "POST", "/api/v1/admin/content/lessons/lesson-greetings-001/versions",
+                    token,
+                    {
+                        "title": "Rejected revision — must stay private",
+                        "level": "A1",
+                        "questions": [{
+                            "type": "multiple_choice",
+                            "prompt": "This rejected prompt must not be public.",
+                            "options": [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}],
+                            "answerKey": "a",
+                            "explanation": "Local rejection fixture.",
+                            "weight": 1,
+                            "position": 1,
+                        }],
+                    },
+                ),
+                201,
+                "create revision for rejection test",
+            )
+            rejected_version_id = rejected_draft["data"]["lessonVersionId"]
+            assert rejected_draft["data"]["version"] == 3
+            rejected_submission = expect_status(
+                request(
+                    "POST",
+                    f"/api/v1/admin/content/lessons/lesson-greetings-001/versions/{rejected_version_id}/submit-review",
+                    token,
+                    {},
+                ),
+                201,
+                "submit revision for rejection",
+            )
+            rejected_request_id = rejected_submission["data"]["reviewRequestId"]
+            rejected_decision = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/content/reviews/{rejected_request_id}/decision",
+                    second_token,
+                    {"decision": "reject", "reasonCode": "quality_issue"},
+                ),
+                200,
+                "reject content revision",
+            )
+            assert rejected_decision["data"]["status"] == "rejected"
+            expect_status(
+                request(
+                    "POST", f"/api/v1/admin/content/reviews/{rejected_request_id}/publish",
+                    second_token,
+                    {},
+                ),
+                409,
+                "refuse publication of rejected content",
+            )
+            after_rejection = expect_status(
+                request("GET", "/api/v1/lessons/lesson-greetings-001"),
+                200,
+                "published lesson remains unchanged after rejection",
+            )
+            assert after_rejection["data"]["title"] == "Greetings — reviewed local release"
+            assert after_rejection["data"]["questions"][0]["prompt"] == (
+                "Which greeting is appropriate in the morning?"
+            )
+            assert "Rejected revision" not in json.dumps(after_rejection)
+            assert "answer_key" not in json.dumps(after_rejection)
+            assert "answerKey" not in json.dumps(after_rejection)
+
             def assert_audit_event(action, resource_type, resource_id):
                 query = urlencode({
                     "limit": "5",
@@ -1141,13 +1237,18 @@ def main():
             assert_audit_event("content.review.submitted", "content_review", review_request_id)
             assert_audit_event("content.review.approved", "content_review", review_request_id)
             assert_audit_event("content.version.published", "lesson_version", lesson_version_id)
+            assert_audit_event("content.review.rejected", "content_review", rejected_request_id)
 
             pagination_sql = PERSIST_DIR / "admin-pagination-fixtures.sql"
             pagination_sql.write_text(
+                "INSERT INTO lessons "
+                "(id,course_id,slug,title,description,level,position,version,status) VALUES "
+                "('lesson-review-pagination-fixture','course-english-foundations','review-pagination-fixture',"
+                "'Review pagination fixture','Local test fixture','A1',98,1,'draft');"
                 "INSERT INTO lesson_versions "
                 "(id,lesson_id,version,title,description,level,position,status,created_by_user_id) VALUES "
-                f"('review-page-v3','lesson-greetings-001',3,'Review Page 3','Local fixture','A1',3,'draft','{user_id}'),"
-                f"('review-page-v4','lesson-greetings-001',4,'Review Page 4','Local fixture','A1',4,'draft','{user_id}');"
+                f"('review-page-v3','lesson-review-pagination-fixture',3,'Review Page 3','Local fixture','A1',3,'draft','{user_id}'),"
+                f"('review-page-v4','lesson-review-pagination-fixture',4,'Review Page 4','Local fixture','A1',4,'draft','{user_id}');"
                 "INSERT INTO content_review_requests "
                 "(id,lesson_version_id,author_user_id,status,submitted_at) VALUES "
                 f"('review-page-1','review-page-v3','{user_id}','pending','2026-11-26 10:00:00'),"
@@ -1210,7 +1311,7 @@ def main():
             revoke_file = PERSIST_DIR / "revoke-local-admin-roles.sql"
             revoke_file.write_text(
                 "UPDATE user_roles SET revoked_at=CURRENT_TIMESTAMP "
-                "WHERE id IN ('local-admin-role','local-reviewer-role');",
+                "WHERE id IN ('local-admin-role','local-reviewer-role','local-author-reviewer-role');",
                 encoding="utf-8",
             )
             run([

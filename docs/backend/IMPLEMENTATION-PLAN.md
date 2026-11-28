@@ -48,7 +48,7 @@
 - [x] Append-only privileged-action audit events with metadata allowlist.
 - [x] Admin audit feed pagination.
 - [ ] Owner-operated bootstrap/grant/revoke maintenance procedure; no public role-grant endpoint.
-- [ ] Add integration coverage for complete author → reviewer → admin publication lifecycle on Local D1.
+- [x] Verify the complete author → reviewer → admin publication lifecycle on real Local D1, including pending-publication denial, author self-review denial, rejected-revision publication denial, published-version stability and public answer-key confidentiality.
 - [ ] Add cursor pagination to remaining review/author queues where needed.
 
 ## B4 — Curriculum and learning content
@@ -66,7 +66,7 @@
 - [ ] Structured non-sensitive logs, metrics and alerting.
 - [ ] Cross-user, role-revocation, concurrency and idempotency security matrix.
 - [ ] Load test D1 query patterns and record latency/error baselines.
-- [ ] End-to-end Local D1 migration, seed and publication workflow evidence on the current main head.
+- [x] End-to-end Local D1 migration, seed and publication workflow evidence, including negative review/publication paths (verified by CI on the corresponding PR head).
 
 ## B6 — Conditional integrations
 
