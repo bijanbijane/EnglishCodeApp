@@ -26,14 +26,14 @@ All capabilities must serve one loop:
 
 `Outcome → Activity → Observation → Evidence → Decision → Next Activity`
 
-The product promise is to help learners understand what they can demonstrably do, what remains uncertain, and why a particular next activity is recommended.
+The product promise is to show what performance a learner has demonstrated in a defined task/context, what remains uncertain, and why a particular next activity is recommended. It must not imply broad proficiency or CEFR mastery from narrow task evidence.
 
 ## Product boundaries
 
 - Learning Outcomes are the organizing unit for curriculum and assessment.
 - Evidence must reference the exact outcome, content/activity version, attempt, timestamp, provenance, evaluator, and known limitations.
 - Performance, retention, transfer, and mastery remain distinct.
-- Mastery cannot be inferred from a single response, completion percentage, or self-assessment.
+- The MVP does not issue mastery or CEFR proficiency claims. A demonstrated status means only that a predeclared criterion was met in a defined task/context. Mastery requires a separately validated assessment design and multiple suitable sources of evidence.
 - Adaptive decisions in the MVP are deterministic, rule-based, versioned, explainable, and reversible.
 - English remains the target language; Persian is optional, contextual scaffolding rather than mandatory line-by-line translation.
 - Learn/Practice/Apply are learner-facing experience stages, not a rigid pedagogy that every activity must follow.
@@ -50,7 +50,7 @@ Pilot contexts:
 - A2: requesting information and repairing misunderstanding.
 - B1: expressing an opinion, supporting it, and responding to a counter-view.
 
-MVP includes versioned outcomes, typed activity contracts, bilingual canonical content, server-supported objective activities, text-based communicative production tasks without automated grading claims, evidence records, an explainable learner proficiency view, a small deterministic next-step policy, delayed recall, and a transfer task.
+MVP includes versioned outcomes, typed activity contracts, bilingual canonical content, and a narrow objective vertical slice using only activity types that the existing backend authoring, publication, attempt, and grading APIs actually support. Evidence records and next-step decisions are limited to those server-confirmed attempts. A delayed-recall check and a novel, difficulty-matched transfer task may be included only when they use that same supported assessment path. Unscored free-text Apply prompts may be used for formative UX, but they do not contribute to proficiency status or the North Star metric. Productive evidence requires a separately implemented authorized evaluator workflow, versioned rubric, provenance, access controls, and retention/deletion policy.
 
 MVP excludes AI tutoring/grading, speech recognition, pronunciation scoring, audio capture/storage, paid services, payment, social feed, public leaderboards, and new Cloudflare products unless separately justified and approved.
 
@@ -75,8 +75,9 @@ The application must:
 - batch related operations when safe;
 - degrade optional features before core learning data;
 - never automatically upgrade or silently use a paid fallback;
-- fail safely when D1 quota is exhausted; no client-side fake progress;
-- preserve idempotency and recoverability for important writes.
+- fail closed for attempt/evidence/progress writes when D1 quota is exhausted; do not report a write as successful if D1 did not persist it;
+- preserve idempotency and recoverability for important writes;
+- distinguish read-only public content availability from authenticated learning writes that require D1.
 
 Official references:
 - https://developers.cloudflare.com/workers/platform/limits/
@@ -86,13 +87,13 @@ Official references:
 
 ## Measurement decision
 
-The proposed North Star is **Verified Outcome Progress (VOP)**: the count of distinct outcomes for which the learner has met the versioned evidence requirements in the measurement window.
+The proposed North Star is **Evidence-Qualified Outcome Demonstration Rate (EQODR)**: the share of preassigned learner–outcome pairs for which the learner meets the versioned, task-specific evidence requirements in the defined context. The eligible outcome set and denominator must be frozen before cohort measurement.
 
-VOP is not course completion, login frequency, raw score, or self-reported confidence. It must be reported alongside insufficient-evidence and reassessment rates.
+A qualifying demonstration is not a claim of general mastery or CEFR proficiency. Completion, login frequency, raw score, and self-reported confidence do not qualify by themselves. Report insufficient-evidence, missing-follow-up, and reassessment rates alongside EQODR, stratified by outcome, level, and task type. Do not compare raw rates across outcomes with materially different difficulty or evidence requirements.
 
 Supporting measures include delayed recall, transfer success, evidence coverage, feedback actionability, first valid evidence time, next-step comprehension, 7/28-day cohort retention, grading correctness, provenance completeness, quota utilization, and accessibility defects.
 
-All numeric thresholds in the product strategy are provisional pilot hypotheses. No comparative efficacy or competitor superiority claim may be made until measured against a suitable baseline or comparison design.
+No numeric learning-effect threshold is approved before baseline, instrument, cohort, and analysis plan are defined. Usability heuristics must not be presented as learning efficacy. No comparative efficacy or competitor superiority claim may be made until measured against a suitable baseline or comparison design.
 
 ## Consequences
 
@@ -105,9 +106,10 @@ All numeric thresholds in the product strategy are provisional pilot hypotheses.
 ### Costs and risks
 - Outcome and evidence modeling requires more upfront pedagogical and engineering rigor.
 - Meaningful measurement takes longer than counting lesson completion.
-- Human review may be needed for productive language tasks until a validated evaluation process exists.
+- The current content-review workflow is not automatically a learner-response evaluation workflow; productive evidence requires a separate authorized evaluator design.
 - Poorly designed evidence rules could create false confidence or unfair proficiency labels.
 - Free quotas limit throughput and require early instrumentation and conservative scope.
+- Objective-only evidence may under-represent productive and interactive language ability; the product must state this limitation clearly.
 
 ## Rejected alternatives
 
@@ -121,11 +123,12 @@ All numeric thresholds in the product strategy are provisional pilot hypotheses.
 
 1. Learning Science Foundation and Evidence Register.
 2. Outcome taxonomy and pilot success criteria.
-3. Evidence and assessment contracts.
-4. One tested vertical slice using the existing backend attempt pipeline.
-5. Three pilot lessons with delayed recall and transfer.
-6. Controlled cohort measurement and quota review.
-7. Expansion only when evidence supports it.
+3. Audit the exact backend-supported authoring, publication, attempt, and grading response types.
+4. Evidence and assessment contracts limited to supported evidence paths.
+5. One objective vertical slice with delayed recall and a difficulty-matched novel transfer task.
+6. Three pilot contexts with explicit limitations; productive assessment only after an authorized evaluator workflow exists.
+7. Controlled cohort measurement and quota review.
+8. Expansion only when evidence supports it.
 
 ## Approval boundary
 
