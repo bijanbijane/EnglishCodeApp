@@ -124,7 +124,7 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 
 ### هدف MVP
 
-اثبات اینکه یک چرخه کوچک اما کامل Outcome → Activity → Evidence → Decision را می‌توان روی معماری فعلی، بدون سرویس پولی و بدون تکیه به AI اجرا و اندازه‌گیری کرد.
+اثبات اینکه یک چرخه محدود Outcome → Activity → Evidence → Decision را می‌توان روی معماری فعلی، بدون سرویس پولی و بدون تکیه به AI اجرا و ممیزی کرد. **این MVP به‌تنهایی اثربخشی کل Integrated Learning Intelligence یا توانایی مکالمه واقعی را اثبات نمی‌کند.** تا زمانی که ارزیابی معتبر Writing/Speaking و تعامل اضافه نشده، شواهد objective عمدتاً درک/تشخیص در وظایف مشخص را پوشش می‌دهند.
 
 ### مخاطب و دامنه آزمایشی
 
@@ -327,8 +327,9 @@ Vocabulary، Grammar، Pronunciation، Pragmatics، Discourse و Culture حوز�
 ### Phase 3 — Minimal Vertical Slice
 
 - ابتدا routeهای موجود و نوع سؤال پشتیبانی‌شده در API بررسی شوند؛ از ساخت قرارداد UI قبل از اثبات backend support خودداری شود.
-- یک Outcome محدود انتخاب شود که با پاسخ objective قابل سنجش باشد؛ برای مثال تشخیص پاسخ مناسب به درخواست clarification در یک مکالمه نو.
-- همان Outcome با یک task تأخیری و یک محرک transfer هم‌تراز سنجیده شود؛ ادعا فقط درباره عملکرد در همین وظیفه/زمینه باشد.
+- اولین Outcome از A2 انتخاب شود: تشخیص و انتخاب عبارت مناسب برای درخواست clarification در یک گفت‌وگوی نو.
+- سؤال پایه، delayed-recall و محرک transfer همگی از مسیر objective پشتیبانی‌شده backend عبور کنند؛ transfer باید context و wording تازه اما دشواری هم‌تراز داشته باشد.
+- ادعا فقط درباره تشخیص/انتخاب عبارت مناسب در این نوع وظیفه است؛ نه speaking، مکالمه روان یا mastery سطح A2.
 - evidence و rationale تصمیم بعدی به attempt و version دقیق متصل شوند.
 - پاسخ آزاد تولیدی در این slice نمره یا proficiency ایجاد نمی‌کند.
 - بدون migration مگر پس از اثبات gap در schema فعلی؛ اگر migration لازم شد، forward-only و با تست Local D1.
