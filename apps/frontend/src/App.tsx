@@ -9,6 +9,7 @@ import { useCourseCatalog } from "./hooks/useCourseCatalog";
 import { useLearningHistory } from "./hooks/useLearningHistory";
 
 type Screen = "home" | "lesson" | "result" | "content";
+type ContentTab = "vocabulary" | "correction" | "lesson";
 function App() {
   const telegram = getTelegramWebApp();
 
@@ -17,6 +18,7 @@ function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
 
   const [screen, setScreen] = useState<Screen>("home");
+  const [contentTab, setContentTab] = useState<ContentTab>("vocabulary");
 
   const [appBusy, setAppBusy] = useState(false);
   const [error, setError] = useState("");
@@ -123,6 +125,8 @@ function App() {
   const finishAttempt = () => { void runCompleteAttempt(); };
 
   const goHome = () => { setScreen("home"); setSelectedLesson(null); clearAttempt(); setNotice(""); setError(""); };
+  const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  const openContent = (tab: ContentTab) => { setContentTab(tab); setScreen("content"); };
 
   const signIn = async () => {
     if (authInFlight.current) return;
@@ -170,24 +174,63 @@ function App() {
     finally { setAppBusy(false); }
   };
 
-  return <main className="app-shell">
-    <header className="topbar">
+  return <main className={`app-shell ${screen === "home" ? "has-bottom-nav" : ""}`}>
+    <header id="home-top" className="topbar">
       <button className="brand" onClick={goHome} aria-label="English Code home"><span className="brand-mark">EC</span><span>english<span className="brand-accent">code</span></span></button>
       <div className="account">{profile ? <><span className="status-dot" />{profile.display_name || "Learner"}<button className="text-button account-action" onClick={() => void logout()} disabled={busy}>Sign out</button></> : telegram ? signedOut ? <span className="muted">Reopen app to sign in</span> : <button className="text-button account-action" onClick={() => void signIn()} disabled={busy || authLoading}>{busy || authLoading ? "Connecting…" : "Sign in"}</button> : <span className="muted">Preview mode</span>}</div>
     </header>
 
-    <section className="hero">
-      <p className="eyebrow">A CLEARER WAY TO LEARN</p>
-      <h1>Make English<br /><em>part of your day.</em></h1>
-      <p className="hero-copy">Short, focused lessons. Measurable progress. A learning path built around consistency.</p>
-      <div className="hero-meta"><span>01 — LEARN</span><span>02 — PRACTICE</span><span>03 — IMPROVE</span></div>
+    <section className="dashboard-hero" aria-labelledby="dashboard-title">
+      <div className="dashboard-hero-copy">
+        <p className="dashboard-kicker">YOUR LEARNING JOURNEY</p>
+        <h1 id="dashboard-title">Make English<br /><em>part of your day.</em></h1>
+        <p className="dashboard-description">Short, focused lessons. Measurable progress. A learning path built around consistency.</p>
+        <div className="dashboard-hero-meta">
+          <span>{courses.length} published {courses.length === 1 ? "course" : "courses"}</span>
+          <span>{profile ? `${progress.length} lessons practiced` : "Sign in to save your progress"}</span>
+        </div>
+        <button className="dashboard-hero-button" onClick={() => courses[0] ? void selectCourse(courses[0]) : scrollToSection("course-catalog")}>
+          {courses[0] ? "Explore learning path" : "Explore courses"} <span aria-hidden="true">↗</span>
+        </button>
+      </div>
+      <div className="dashboard-hero-art" aria-hidden="true">
+        <svg viewBox="0 0 190 170" role="presentation">
+          <circle cx="105" cy="83" r="73" fill="#FFFFFF" opacity=".08" />
+          <circle cx="148" cy="30" r="8" fill="#9BD7FF" />
+          <path d="M26 126 48 108l20 10 24-37 25 18 21-35 25 15" fill="none" stroke="#A7D9FF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity=".8"/>
+          <path d="M40 130h112" stroke="#FFFFFF" strokeWidth="2" opacity=".3"/>
+          <rect x="55" y="48" width="78" height="87" rx="10" fill="#FFFFFF"/>
+          <path d="M94 59v65" stroke="#D8E5FF" strokeWidth="2"/>
+          <path d="M67 69h18M67 80h18M67 91h18M105 69h16M105 80h16M105 91h16" stroke="#5275C7" strokeWidth="3" strokeLinecap="round"/>
+          <path d="m76 111 8 8 15-17" fill="none" stroke="#28A58B" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
+          <path d="m25 35 4 9 9 4-9 4-4 9-4-9-9-4 9-4zM157 107l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#FFD98A"/>
+        </svg>
+      </div>
     </section>
 
     {error && <div className="alert" role="alert"><span>{error}</span><button onClick={() => setError("")} aria-label="Dismiss error">×</button></div>}
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
 
     {screen === "home" && <>
-      {profile && <section className="progress-section" aria-label="Learning progress">
+      <nav className="dashboard-quick-actions" aria-label="Quick learning access">
+        <button className="quick-action-card quick-action-courses" onClick={() => scrollToSection("course-catalog")}>
+          <span className="quick-action-icon" aria-hidden="true">▤</span><strong>Courses</strong><small>Learning path</small>
+        </button>
+        <button className="quick-action-card quick-action-vocabulary" onClick={() => openContent("vocabulary")}>
+          <span className="quick-action-icon" aria-hidden="true">A</span><strong>Vocabulary</strong><small>Word library</small>
+        </button>
+        <button className="quick-action-card quick-action-clinic" onClick={() => openContent("correction")}>
+          <span className="quick-action-icon" aria-hidden="true">✓</span><strong>Error clinic</strong><small>Fix mistakes</small>
+        </button>
+        <button className="quick-action-card quick-action-lesson" onClick={() => openContent("lesson")}>
+          <span className="quick-action-icon" aria-hidden="true">文</span><strong>A2 lesson</strong><small>Lesson preview</small>
+        </button>
+      </nav>
+      {!profile && <section className="dashboard-signin-card" aria-label="Save learning progress">
+        <div><p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h2>Keep your progress in one place.</h2><p>Sign in inside Telegram to save lesson results and see your learning history.</p></div>
+        {telegram && !signedOut && <button className="primary-button" onClick={() => void signIn()} disabled={busy || authLoading}>{authLoading || busy ? "Connecting…" : "Sign in"}</button>}
+      </section>}
+      {profile && <section id="learner-progress" className="progress-section" aria-label="Learning progress">
         <div className="progress-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Progress overview</h2></div><span className="progress-caption">{progressLoading ? "Updating…" : `${progress.length} unique ${progress.length === 1 ? "lesson" : "lessons"}`}</span></div>
         <div className="progress-stats">
           <article className="progress-stat"><span>LESSONS</span><strong>{progress.reduce((sum, item) => sum + item.completed_count, 0)}</strong><small>completed attempts</small></article>
@@ -196,7 +239,7 @@ function App() {
         </div>
         {progress.length > 0 && <div className="recent-progress"><h3>Recently completed</h3>{progress.slice(0,3).map((item) => <div className="recent-row" key={item.lesson_id}><span>{item.lesson_title}</span><strong>{item.best_score}%</strong></div>)}</div>}
       </section>}
-      {profile && <section className="history-section" aria-label="Recent learning history">
+      {profile && <section id="learning-history" className="history-section" aria-label="Recent learning history">
         <div className="history-heading">
           <div><p className="eyebrow">YOUR LEARNING RECORD</p><h2>Recent attempts</h2></div>
           <span className="progress-caption">{historyLoading ? "Loading…" : `${history.length} attempts`}</span>
@@ -221,9 +264,9 @@ function App() {
       </section>}
       <section className="library-launch">
         <div><p className="eyebrow">EXPLORE & PRACTISE</p><h2>Build stronger English foundations.</h2><p>Search 2,138 vocabulary records or work through 40 common learner-error examples.</p></div>
-        <button className="primary-button" onClick={() => setScreen("content")}>Open learning library ↗</button>
+        <button className="primary-button" onClick={() => openContent("vocabulary")}>Open learning library ↗</button>
       </section>
-      <section className="content-section">
+      <section id="course-catalog" className="content-section">
       <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>{selectedCourse ? selectedCourse.title : "Choose your path"}</h2></div>
         {selectedCourse && <button className="text-button" onClick={returnToCourses}>All courses ←</button>}
       </div>
@@ -247,7 +290,7 @@ function App() {
     </>}
 
     {screen === "content" && <Suspense fallback={<div className="loading"><span className="spinner" />Loading learning library…</div>}>
-      <LearningContentModule onBack={() => setScreen("home")} />
+      <LearningContentModule onBack={() => setScreen("home")} initialTab={contentTab} />
     </Suspense>}
 
     {screen === "lesson" && attempt && currentQuestion && <section className="exercise">
@@ -272,6 +315,12 @@ function App() {
     {screen === "result" && <section className="result-panel"><p className="eyebrow">LESSON COMPLETE</p><div className="result-score">{score ?? 0}<span>%</span></div><h2>Progress comes from practice.</h2><p>Your result has been saved to your learning record.</p><button className="primary-button" onClick={goHome}>Back to courses</button></section>}
 
     <footer className="footer"><span>ENGLISH CODE</span><span>Learn with intention.</span></footer>
+    {screen === "home" && <nav className="bottom-nav" aria-label="Main navigation">
+      <button className="bottom-nav-item active" onClick={() => scrollToSection("home-top")} aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button className="bottom-nav-item" onClick={() => scrollToSection("course-catalog")} aria-label="Courses"><span aria-hidden="true">▤</span><small>Courses</small></button>
+      <button className="bottom-nav-item" onClick={() => openContent("vocabulary")} aria-label="Library"><span aria-hidden="true">▧</span><small>Library</small></button>
+      <button className="bottom-nav-item" onClick={() => profile ? scrollToSection("learner-progress") : telegram ? void signIn() : scrollToSection("course-catalog")} aria-label="Progress"><span aria-hidden="true">◷</span><small>Progress</small></button>
+    </nav>}
   </main>;
 }
 
