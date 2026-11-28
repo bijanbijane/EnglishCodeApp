@@ -229,7 +229,7 @@ function App() {
       {!profile && <section className="dashboard-signin-card" aria-label="Save learning progress">
         <div><p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h2>Keep your progress in one place.</h2><p>Sign in inside Telegram to save lesson results and see your learning history.</p></div>
         {telegram && !signedOut && <button className="primary-button" onClick={() => void signIn()} disabled={busy || authLoading}>{authLoading || busy ? "Connecting…" : "Sign in"}</button>}
-      </section>
+      </section>}
       {profile && <section id="learner-progress" className="progress-section" aria-label="Learning progress">
         <div className="progress-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Progress overview</h2></div><span className="progress-caption">{progressLoading ? "Updating…" : `${progress.length} unique ${progress.length === 1 ? "lesson" : "lessons"}`}</span></div>
         <div className="progress-stats">
@@ -264,7 +264,7 @@ function App() {
       </section>}
       <section className="library-launch">
         <div><p className="eyebrow">EXPLORE & PRACTISE</p><h2>Build stronger English foundations.</h2><p>Search 2,138 vocabulary records or work through 40 common learner-error examples.</p></div>
-        <button className="primary-button" onClick={() => setScreen("content")}>Open learning library ↗</button>
+        <button className="primary-button" onClick={() => openContent("vocabulary")}>Open learning library ↗</button>
       </section>
       <section id="course-catalog" className="content-section">
       <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>{selectedCourse ? selectedCourse.title : "Choose your path"}</h2></div>
@@ -319,7 +319,7 @@ function App() {
       <button className="bottom-nav-item active" onClick={() => scrollToSection("home-top")} aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></button>
       <button className="bottom-nav-item" onClick={() => scrollToSection("course-catalog")} aria-label="Courses"><span aria-hidden="true">▤</span><small>Courses</small></button>
       <button className="bottom-nav-item" onClick={() => openContent("vocabulary")} aria-label="Library"><span aria-hidden="true">▧</span><small>Library</small></button>
-      <button className="bottom-nav-item" onClick={() => profile ? scrollToSection("learner-progress") : void signIn()} aria-label="Progress"><span aria-hidden="true">◷</span><small>Progress</small></button>
+      <button className="bottom-nav-item" onClick={() => profile ? scrollToSection("learner-progress") : telegram ? void signIn() : scrollToSection("course-catalog")} aria-label="Progress"><span aria-hidden="true">◷</span><small>Progress</small></button>
     </nav>}
   </main>;
 }
