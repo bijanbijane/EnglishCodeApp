@@ -175,7 +175,7 @@ These pilot contexts test taxonomy coverage; they do not imply that all three ar
 
 ## 11. Implementation status and acceptance criteria
 
-Initial pure TypeScript contracts now exist for outcome identity/version/status, domain and skill vocabularies, CEFR targets, contexts, observable success criteria, evidence requirements, inference limits, and typed graph relations. Runtime validation covers controlled vocabularies, criterion uniqueness, evidence requirement shape, graph references, duplicate edges, and prerequisite acyclicity. This does not implement persistence, publication governance, learner evidence capture, grading, or adaptive decisions.
+Initial pure TypeScript contracts now exist for outcome identity/version/status, domain and skill vocabularies, CEFR targets, contexts, observable success criteria, evidence requirements, inference limits, and typed graph relations. Runtime validation covers controlled vocabularies, criterion uniqueness, evidence requirement shape, graph references, duplicate edges, and prerequisite acyclicity. `OutcomeTaskMapping` additionally pins the exact outcome version to lesson/question version identifiers, supported MCQ/selected-response evidence, success-criterion IDs, and explicit supported/excluded claims. The backend must still prove question-to-lesson ownership and snapshot mapping identity; the pure validator cannot query persistence. This does not implement persistence, publication governance, learner evidence capture, grading, or adaptive decisions.
 
 The following review and implementation acceptance criteria remain:
 
