@@ -1,7 +1,7 @@
 # Outcome Taxonomy and Contract Design
 
 **Version:** 0.1  
-**Status:** Proposed domain taxonomy for review; not yet a runtime contract  
+**Status:** Taxonomy proposed for pedagogical review; initial TypeScript domain contracts and validators are implemented in `packages/learning-core/src/outcomes.ts`  
 **Scope:** CEFR-informed outcome classification, observable capabilities, evidence alignment, and pilot coverage
 
 > This document defines the learning-domain vocabulary and the shape of an outcome specification. It does not assert that all domains, skills, assessment modes, or CEFR levels are currently implemented by the backend.
@@ -173,7 +173,11 @@ These pilot contexts test taxonomy coverage; they do not imply that all three ar
 
 **Decision boundary:** report each observation separately. Do not infer broad proficiency or mastery from this sequence without a separately specified and validated decision rule.
 
-## 11. Acceptance criteria before implementation
+## 11. Implementation status and acceptance criteria
+
+Initial pure TypeScript contracts now exist for outcome identity/version/status, domain and skill vocabularies, CEFR targets, contexts, observable success criteria, evidence requirements, inference limits, and typed graph relations. Runtime validation covers controlled vocabularies, criterion uniqueness, evidence requirement shape, graph references, duplicate edges, and prerequisite acyclicity. This does not implement persistence, publication governance, learner evidence capture, grading, or adaptive decisions.
+
+The following review and implementation acceptance criteria remain:
 
 - [ ] Domain, skill, resource, evidence, status, and graph-relation vocabularies are reviewed and frozen.
 - [ ] Each pilot outcome has observable actions and criterion-level success criteria.
