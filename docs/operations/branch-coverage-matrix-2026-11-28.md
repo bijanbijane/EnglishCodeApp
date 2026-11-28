@@ -56,7 +56,7 @@
 | `fix/backend-npm10-vitest-install` | `a15a662d06ad62bbd44097d8a9d44a9681c5abd2` | `f3671f2194e562fc194d23e9602b768455d8e483` | 5 / 21 | npm 10 / Vitest installation workaround | Reimplemented in main — compatible npm 10.9.2 workflow and audit path are present through later mainline CI changes; no need to merge this branch |
 | `fix/backend-p0-correctness` | `d9734f916712b81719f822c8356ac3e7aa7f734a` | `d9734f916712b81719f822c8356ac3e7aa7f734a` | 0 / 728 | Backend P0 correctness fixes | Already present in main — verified; branch tip is an ancestor |
 | `fix/telegram-mini-app-url-config` | `c9c4c87a9c481e311d9ab72f16908f47f8bc7c59` | `f3671f2194e562fc194d23e9602b768455d8e483` | 14 / 21 | Environment-aware Mini App URL with HTTPS validation | Fully integrated — PR #24 merged as `56134fc9697df8fd4d875c36aece846a8aa27aff` |
-| `fix/telegram-webhook-reapply-secret` | `742ff205d87fab34590b01ef95da8e2280ceb465` | `acb7590a7c370302bbf18cffedd852a026f350a8` | 2 / 54 | Webhook secret re-registration behavior | Partially integrated — current setup flow must be checked against this branch's retry/error semantics before final closure |
+| `fix/telegram-webhook-reapply-secret` | `742ff205d87fab34590b01ef95da8e2280ceb465` | `acb7590a7c370302bbf18cffedd852a026f350a8` | 2 / 54 | Webhook secret re-registration behavior | Fully integrated — main always reapplies the configured secret, verifies URL and exact allowed_updates, and reports reconfigured vs registered; current main setup flow is stronger than this older branch |
 | `fix/telegram-webhook-reapply-secret-v2` | `3c627147a94e6999b68d9a9e5d9c2af56000c3a3` | `3c627147a94e6999b68d9a9e5d9c2af56000c3a3` | 0 / 52 | Follow-up webhook secret reconfiguration | Already present in main — verified; branch tip is an ancestor |
 | `infra/cloudflare-dev-wrangler` | `392ef400701cdd751c77c0030fcf67a822449412` | `7ba3d97d29f520a6e5cb86e6965d0df7342896e3` | 2 / 175 | Development Worker environment/bindings | Reimplemented in main — current isolated dev Worker/D1 bindings supersede this older configuration |
 | `infra/cloudflare-free-tier-foundation` | `dd5976a47ef680af8a2ba5a242939827b5ffde93` | `f3671f2194e562fc194d23e9602b768455d8e483` | 117 / 21 | Workers AI speech transcription, microphone UI, migration 0017 and quota controls | Blocked — PR #20 remains Draft/open. Requires explicit owner approval for audio processing/privacy and cost envelope, real Telegram/Android/browser validation, actual development quota smoke, and canonical migration 0016 ordering. No paid fallback or production activation |
@@ -124,3 +124,11 @@
 - `packages/learning-core/src/exercises.ts` from `feat/server-side-exercise-contracts` and main has the same blob SHA `9cce7ff917ffcfd62ffbca9e97f066ad948ccfef`.
 - `apps/backend/test/learning-exercises.test.ts` from that branch and main has the same blob SHA `7bdc2fa526f8a73237a8d9a3fefa8d757b783c22`.
 - These exact blob matches upgrade those rows from pending comparison to verified integration. The remaining blocked items in PR #20 and PR #22 are unchanged.
+
+
+## Addendum — Telegram webhook secret reconciliation (2026-11-28)
+
+- Compared `apps/backend/src/modules/telegram/webhook.ts` from `fix/telegram-webhook-reapply-secret` with current main.
+- The source branch's essential behavior is present in main: setup always calls `setWebhook` with the configured `secret_token`, then verifies the resulting webhook URL and message updates.
+- Current main strengthens the flow by reading `getWebhookInfo` before mutation, distinguishing `registered` from `reconfigured`, and requiring the allowed-updates list to be exactly `["message"]` rather than merely containing `message`.
+- No patch is needed; this branch is upgraded to Fully integrated based on behavior review. No Telegram API call or remote webhook mutation was performed.
