@@ -177,13 +177,13 @@ function App() {
   return <main className={`app-shell ${screen === "home" ? "has-bottom-nav" : ""}`}>
     <header id="home-top" className="topbar">
       <button className="brand" onClick={goHome} aria-label="English Code home"><span className="brand-mark">EC</span><span>english<span className="brand-accent">code</span></span></button>
-      <div className="account">{profile ? <><span className="status-dot" />{profile.display_name || "Learner"}<button className="text-button account-action" onClick={() => void logout()} disabled={busy}>Sign out</button></> : telegram ? signedOut ? <span className="muted">Reopen app to sign in</span> : <button className="text-button account-action" onClick={() => void signIn()} disabled={busy || authLoading}>{busy || authLoading ? "Connecting…" : "Sign in"}</button> : <span className="muted">Preview mode</span>}</div>
+      <div className="account">{profile ? <><span className="status-dot" />{profile.display_name || "Learner"}<button className="text-button account-action bilingual-text-button" onClick={() => void logout()} disabled={busy}><span>Sign out</span><small lang="fa" dir="rtl">خروج</small></button></> : telegram ? signedOut ? <span className="muted">Reopen app to sign in</span> : <button className="text-button account-action" onClick={() => void signIn()} disabled={busy || authLoading}><span className="bilingual-button-label"><span>{busy || authLoading ? "Connecting…" : "Sign in"}</span><small lang="fa" dir="rtl">{busy || authLoading ? "در حال اتصال…" : "ورود"}</small></span></button> : <span className="muted">Preview mode</span>}</div>
     </header>
 
     <section className="dashboard-hero" aria-labelledby="dashboard-title">
       <div className="dashboard-hero-copy">
         <p className="dashboard-kicker">YOUR LEARNING JOURNEY</p>
-        <h1 id="dashboard-title">Make English<br /><em>part of your day.</em></h1>
+        <h1 id="dashboard-title">Make English<br /><em>part of your day.</em><span className="dashboard-title-fa" lang="fa" dir="rtl">یادگیری انگلیسی را بخشی از روزت کن</span></h1>
         <p className="dashboard-description">Short, focused lessons. Measurable progress. A learning path built around consistency.</p>
         <div className="dashboard-hero-meta">
           <span>{courses.length} published {courses.length === 1 ? "course" : "courses"}</span>
@@ -227,15 +227,15 @@ function App() {
         </button>
       </nav>
       {!profile && <section className="dashboard-signin-card" aria-label="Save learning progress">
-        <div><p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h2>Keep your progress in one place.</h2><p>Sign in inside Telegram to save lesson results and see your learning history.</p></div>
+        <div><p className="eyebrow">YOUR PERSONAL LEARNING SPACE</p><h2>Keep your progress in one place.</h2><p className="card-persian-title" lang="fa" dir="rtl">پیشرفتت را یک‌جا دنبال کن</p><p>Sign in inside Telegram to save lesson results and see your learning history.</p></div>
         {telegram && !signedOut && <button className="primary-button" onClick={() => void signIn()} disabled={busy || authLoading}><span className="bilingual-button-label"><span>{authLoading || busy ? "Connecting…" : "Sign in"}</span><small lang="fa" dir="rtl">{authLoading || busy ? "در حال اتصال…" : "ورود به حساب"}</small></span></button>}
       </section>}
       {profile && <section id="learner-progress" className="progress-section" aria-label="Learning progress">
-        <div className="progress-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Progress overview</h2></div><span className="progress-caption">{progressLoading ? "Updating…" : `${progress.length} unique ${progress.length === 1 ? "lesson" : "lessons"}`}</span></div>
+        <div className="progress-heading"><div><p className="eyebrow">YOUR ACTIVITY</p><h2>Progress overview</h2><p className="section-persian-title" lang="fa" dir="rtl">نمای کلی پیشرفت</p></div><span className="progress-caption">{progressLoading ? "Updating…" : `${progress.length} unique ${progress.length === 1 ? "lesson" : "lessons"}`}</span></div>
         <div className="progress-stats">
-          <article className="progress-stat"><span>LESSONS</span><strong>{progress.reduce((sum, item) => sum + item.completed_count, 0)}</strong><small>completed attempts</small></article>
-          <article className="progress-stat"><span>BEST SCORES</span><strong>{progress.length ? Math.round(progress.reduce((sum, item) => sum + item.best_score, 0) / progress.length) : 0}<i>%</i></strong><small>average across lessons</small></article>
-          <article className="progress-stat"><span>LESSON RECORDS</span><strong>{progress.length}</strong><small>unique lessons practiced</small></article>
+          <article className="progress-stat"><span>LESSONS</span><strong>{progress.reduce((sum, item) => sum + item.completed_count, 0)}</strong><small>completed attempts</small><small className="stat-fa" lang="fa" dir="rtl">تلاش‌های تکمیل‌شده</small></article>
+          <article className="progress-stat"><span>BEST SCORES</span><strong>{progress.length ? Math.round(progress.reduce((sum, item) => sum + item.best_score, 0) / progress.length) : 0}<i>%</i></strong><small>average across lessons</small><small className="stat-fa" lang="fa" dir="rtl">میانگین نمره درس‌ها</small></article>
+          <article className="progress-stat"><span>LESSON RECORDS</span><strong>{progress.length}</strong><small>unique lessons practiced</small><small className="stat-fa" lang="fa" dir="rtl">تعداد درس‌های تمرین‌شده</small></article>
         </div>
         {progress.length > 0 && <div className="recent-progress"><h3>Recently completed</h3>{progress.slice(0,3).map((item) => <div className="recent-row" key={item.lesson_id}><span>{item.lesson_title}</span><strong>{item.best_score}%</strong></div>)}</div>}
       </section>}
@@ -263,19 +263,19 @@ function App() {
         </button>}
       </section>}
       <section className="library-launch">
-        <div><p className="eyebrow">EXPLORE & PRACTISE</p><h2>Build stronger English foundations.</h2><p>Search 2,138 vocabulary records or work through 40 common learner-error examples.</p></div>
+        <div><p className="eyebrow">EXPLORE & PRACTISE</p><h2>Build stronger English foundations.</h2><p className="card-persian-title" lang="fa" dir="rtl">پایه‌های زبان انگلیسی‌ات را تقویت کن</p><p>Search 2,138 vocabulary records or work through 40 common learner-error examples.</p></div>
         <button className="primary-button bilingual-button" onClick={() => openContent("vocabulary")}><span className="bilingual-button-label"><span>Open learning library</span><small lang="fa" dir="rtl">باز کردن کتابخانه یادگیری</small></span> ↗</button>
       </section>
       <section id="course-catalog" className="content-section">
-      <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>{selectedCourse ? selectedCourse.title : "Choose your path"}</h2></div>
+      <div className="section-heading"><div><p className="eyebrow">YOUR LEARNING SPACE</p><h2>{selectedCourse ? selectedCourse.title : "Choose your path"}</h2>{!selectedCourse && <p className="section-persian-title" lang="fa" dir="rtl">مسیر یادگیری‌ات را انتخاب کن</p>}</div>
         {selectedCourse && <button className="text-button" onClick={returnToCourses}>All courses ←</button>}
       </div>
       {loading ? <div className="loading"><span className="spinner" />Loading your learning space…</div> :
         selectedCourse ? <div className="lesson-list">{lessons.length ? lessons.map((lesson, index) =>
           <article className="lesson-card" key={lesson.id}>
             <div className="lesson-number">{String(index + 1).padStart(2, "0")}</div>
-            <div className="lesson-info"><h3>{lesson.title}</h3><p>{lesson.description || "A focused practice session"}{lesson.level ? ` · ${lesson.level}` : ""}</p></div>
-            <button className="round-button" disabled={busy} onClick={() => void startLesson(lesson)} aria-label={`Start ${lesson.title}`}>↗</button>
+            <div className="lesson-info"><h3>{lesson.title}</h3><p>{lesson.description || "A focused practice session"}{lesson.level ? ` · ${lesson.level}` : ""}</p><small className="card-persian-title" lang="fa" dir="rtl">تمرین و یادگیری این درس</small></div>
+            <button className="round-button bilingual-round-button" disabled={busy} onClick={() => void startLesson(lesson)} aria-label={`Start ${lesson.title} / شروع درس`}><span>↗</span><small lang="fa" dir="rtl">شروع</small></button>
           </article>
         ) : lessonsLoadFailed ? <div className="empty-state"><span>Lessons could not be loaded.</span><button className="text-button" onClick={() => selectedCourse && void openCourse(selectedCourse)}>Retry loading lessons</button></div> : <div className="empty-state">No published lessons are available in this course yet.</div>}</div>
         : <div className="course-grid">{courses.length ? courses.map((course, index) =>
