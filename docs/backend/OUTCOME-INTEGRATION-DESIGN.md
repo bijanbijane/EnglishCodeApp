@@ -102,7 +102,19 @@ WHERE qv.lesson_version_id = ?
 
 The number of returned rows must equal the number of unique submitted question-version IDs. Do not trust client-supplied lesson, outcome, author, status, or role values.
 
-### 4.4 `attempt_outcome_mappings`
+### 4.4 Review and publication record
+
+Do not reuse the lesson-version-specific review tables. For this first slice, review one exact mapping bundle that binds one exact outcome version to one exact lesson version:
+
+- `outcome_review_requests`: `review_request_id TEXT PRIMARY KEY`, `mapping_id`, `mapping_version`, `outcome_id`, `outcome_version`, `submitted_by_user_id`, `status` (`pending`, `approved`, `rejected`), `reviewer_user_id`, `submitted_at`, and `decided_at`.
+- Composite foreign keys must bind the request to the exact `(mapping_id, mapping_version)` and `(outcome_id, outcome_version)`. Enforce one review request per mapping version.
+- A pending request has no reviewer or decision timestamp. An approved/rejected request has both; the reviewer must differ from the submitter. The service must additionally reject a reviewer who authored either the referenced outcome or mapping.
+- `outcome_review_events`: append-only events for submission and reviewer decisions, with actor, request ID, timestamp, action, and bounded metadata. Privileged publication is also recorded through the existing admin audit mechanism.
+- A rejected mapping is revised as a new mapping version and submitted as a new request. Never rewrite a reviewed or published version to resubmit it.
+
+The reviewer approves/rejects the exact pair; only an admin may publish that approved pair. Publish the outcome and mapping in one D1 batch, with conditional state checks and audit insertion. A review decision must not itself publish content.
+
+### 4.5 `attempt_outcome_mappings`
 
 Candidate snapshot table populated during attempt creation, in the same D1 batch as `lesson_attempts` and `attempt_questions`:
 
