@@ -123,15 +123,20 @@ The reviewer approves/rejects the exact pair; only an admin may publish that app
 
 Candidate snapshot table populated during attempt creation, in the same D1 batch as `lesson_attempts` and `attempt_questions`:
 
-- `attempt_id TEXT NOT NULL REFERENCES lesson_attempts(id) ON DELETE CASCADE`.
+- `attempt_id TEXT NOT NULL`.
+- `lesson_version_id TEXT NOT NULL` — copied from the server-selected parent attempt, never supplied by the learner.
 - `mapping_id TEXT NOT NULL`, `mapping_version INTEGER NOT NULL`.
 - `outcome_id TEXT NOT NULL`, `outcome_version INTEGER NOT NULL`.
 - `supported_claim TEXT NOT NULL`.
 - `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
 - Primary key `(attempt_id, mapping_id, mapping_version)`.
-- One composite foreign key `(mapping_id, mapping_version, outcome_id, outcome_version)` to `outcome_task_mappings(mapping_id, version, outcome_id, outcome_version)`. This ensures the snapshot cannot pair a valid mapping version with a different valid outcome version.
+- Composite foreign key `(attempt_id, lesson_version_id)` to `lesson_attempts(id, lesson_version_id)`. The migration must first provide a matching parent UNIQUE key if the current table does not already expose one.
+- Composite foreign key `(mapping_id, mapping_version, lesson_version_id)` to `outcome_task_mappings(mapping_id, version, lesson_version_id)`.
+- Composite foreign key `(mapping_id, mapping_version, outcome_id, outcome_version)` to `outcome_task_mappings(mapping_id, version, outcome_id, outcome_version)`.
 
-Only mappings published for the exact selected `lesson_version_id` may be snapshotted. The learner request must not choose a mapping. The server resolves eligible mappings from the published lesson version.
+These constraints jointly prevent attaching a mapping from one lesson version to an attempt pinned to another lesson version, and prevent the snapshot from pairing a valid mapping with a different outcome version. They are in addition to server-side selection of published mappings; foreign keys cannot enforce the mapping's publication status.
+
+Only mappings published for the exact selected `lesson_version_id` may be snapshotted. The learner request must not choose a mapping or lesson version. The server resolves the attempt's lesson version and eligible published mappings, then copies that exact lesson version into each snapshot row.
 
 For backward compatibility, attempts created before this feature have no mapping snapshot and remain unattributed. Never infer their mapping retrospectively from the lesson's current publication.
 
@@ -143,9 +148,9 @@ For this first slice, avoid duplicating the existing answer ledger. Evidence can
 - `outcome_task_mapping_tasks` (published mapping-to-question relation),
 - `attempt_questions` (the exact question version in the attempt),
 - `attempt_answers` (the accepted response and server-calculated correctness),
-- `lesson_attempts` (owner, lifecycle, and completion state).
+- `lesson_attempts` (owner, lifecycle, completion state, and pinned lesson version).
 
-A qualifying observation requires all joins to match the same attempt and question version. The server-calculated `is_correct` is the outcome; never accept a client-provided correctness flag.
+A qualifying observation requires all joins to match the same attempt and question version. Join `attempt_outcome_mappings.lesson_version_id` to `lesson_attempts.lesson_version_id` as an explicit evidence-query predicate even though the composite foreign key also enforces it at write time. Join the mapped question's lesson version to that same value as well. The server-calculated `is_correct` is the outcome; never accept a client-provided correctness flag.
 
 Do not count an attempt as evidence merely because it was created or completed. Report the exact task, criterion, mapping version, outcome version, timestamp, and bounded claim. A criterion mapped to multiple questions needs an explicit aggregation rule before the system may report criterion satisfaction. Until then, report item-level observations only.
 
@@ -195,7 +200,7 @@ Do not make the current lesson review table polymorphic as a shortcut. Reuse sha
 - [ ] Only supported MCQ/selected-response tasks can be published in this slice.
 - [ ] Author, reviewer, and publisher responsibilities remain separated; self-review is denied.
 - [ ] A learner cannot submit or override mapping IDs, versions, outcome IDs, correctness, or roles.
-- [ ] Attempt and mapping snapshots are written atomically and remain tied to exact versions.
+- [ ] Attempt and mapping snapshots are written atomically and remain tied to exact outcome, mapping, and lesson versions through composite foreign keys and evidence-query joins.
 - [ ] Legacy attempts without snapshots remain unattributed.
 - [ ] Public learner DTOs do not reveal answer keys or private review data.
 - [ ] Evidence statements are item-level and include inference limits; no mastery/CEFR certification claim is emitted.
