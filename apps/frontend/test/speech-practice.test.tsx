@@ -138,6 +138,7 @@ it("records audio, enforces the client payload cap, and submits a transcription 
   });
 
   expect(transcribe).toHaveBeenCalledWith({
+    consentAccepted: true,
     audioBase64: "GkXfow==",
     mimeType: "audio/webm;codecs=opus",
     durationSeconds: 1,

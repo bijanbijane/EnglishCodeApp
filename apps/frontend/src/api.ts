@@ -83,7 +83,7 @@ export const api = {
   complete: (attemptId: string) => request<{ status: string; score: number; completedAt: string }>(
     `/attempts/${encodeURIComponent(attemptId)}/complete`, { method: "POST", body: "{}" },
   ),
-  transcribeAudio: (payload: { audioBase64: string; mimeType: string; durationSeconds: number }) => request<TranscriptionResult>(
+  transcribeAudio: (payload: { consentAccepted: true; audioBase64: string; mimeType: string; durationSeconds: number }) => request<TranscriptionResult>(
     "/ai/transcriptions", { method: "POST", body: JSON.stringify(payload) },
   ),
   progress: () => request<ProgressEntry[]>("/me/progress"),

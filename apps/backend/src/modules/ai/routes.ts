@@ -54,6 +54,9 @@ function parsePayload(value: unknown): { audioBase64: string; durationSeconds: n
     throw new AppError("VALIDATION_ERROR", "A valid audio payload is required.", 400);
   }
   const body = value as Record<string, unknown>;
+  if (body.consentAccepted !== true) {
+    throw new AppError("VALIDATION_ERROR", "Explicit audio-processing consent is required.", 400);
+  }
   const declaredMime = typeof body.mimeType === "string" ? body.mimeType.trim().toLowerCase() : "";
   const mimeType = declaredMime.split(";")[0]?.trim() ?? "";
   const codecParameter = declaredMime

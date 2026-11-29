@@ -274,6 +274,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
       // the session generation before sending any audio bytes over the network.
       if (!mountedRef.current || requestId !== permissionRequestRef.current) return;
       const result = await api.transcribeAudio({
+        consentAccepted: true,
         audioBase64,
         mimeType: recordingMimeType,
         durationSeconds: elapsedSeconds,

@@ -145,6 +145,7 @@ function makeDb(quotaGranted = true, rateCount = 1) {
 }
 
 const validPayload = {
+  consentAccepted: true,
   audioBase64: toBase64(makeWebm([{ timecode: 0, relativeTimestamps: [0] }])),
   mimeType: "audio/webm;codecs=opus",
 };
@@ -201,6 +202,26 @@ describe("AI speech transcription API", () => {
     );
 
     expect(response.status).toBe(429);
+    expect(db.batch).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, false])("rejects missing or declined audio consent (%s) before consuming quota", async (consentAccepted) => {
+    const token = await createSessionToken();
+    const { db } = makeDb();
+    const response = await app.request(
+      "/api/v1/ai/transcriptions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...validPayload, consentAccepted }),
+      },
+      { DB: db, AI: { run: vi.fn() } } as never,
+    );
+
+    expect(response.status).toBe(400);
     expect(db.batch).not.toHaveBeenCalled();
   });
 
