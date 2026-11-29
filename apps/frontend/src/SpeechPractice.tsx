@@ -30,6 +30,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
   const [transcription, setTranscription] = useState("");
   const [wordCount, setWordCount] = useState(0);
   const [error, setError] = useState("");
+  const [audioConsent, setAudioConsent] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -116,6 +117,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
     setWordCount(0);
     setElapsedSeconds(0);
     setError("");
+    setAudioConsent(false);
     setState("idle");
   }, [isAuthenticated]);
 
@@ -126,6 +128,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
     setWordCount(0);
     setElapsedSeconds(0);
     setError("");
+    setAudioConsent(false);
     setState("idle");
   };
 
@@ -134,12 +137,21 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
       setError("Sign in before using speaking practice.");
       return;
     }
+    if (!audioConsent) {
+      setError("Review and accept the audio-processing notice before recording.");
+      return;
+    }
     if (!canRecord) {
       setError("This browser does not support microphone recording. Open the app in a recent browser over HTTPS.");
       return;
     }
 
-    resetRecording();
+    // Keep the affirmative consent for this recording/transcription cycle.
+    setRecording(null);
+    setRecordingMimeType("");
+    setTranscription("");
+    setWordCount(0);
+    setElapsedSeconds(0);
     setError("");
     setState("requesting");
     const permissionRequestId = ++permissionRequestRef.current;
@@ -252,7 +264,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
   };
 
   const transcribe = async () => {
-    if (!recording || !recordingMimeType || state !== "ready") return;
+    if (!recording || !recordingMimeType || state !== "ready" || !audioConsent) return;
     const requestId = permissionRequestRef.current;
     setState("transcribing");
     setError("");
@@ -293,55 +305,74 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
       ) : !canRecord ? (
         <p className="speech-hint">Microphone recording is not available in this browser. Use a recent browser over HTTPS.</p>
       ) : (
-        <div className="speech-controls">
-          {state === "idle" && (
-            <button className="primary-button" onClick={() => void startRecording()}>
-              Start recording
-            </button>
-          )}
+        <>
+          <div className="speech-consent">
+            <p id="speech-audio-notice">
+              Recording uses your microphone. If you choose transcription, the audio is sent to Cloudflare Workers AI
+              to convert your speech to text. English Code does not save the recording as an audio file.
+              Review the recording before submitting it; do not include sensitive or private information.
+            </p>
+            <label>
+              <input
+                type="checkbox"
+                checked={audioConsent}
+                disabled={state === "requesting" || state === "recording" || state === "transcribing"}
+                onChange={(event) => setAudioConsent(event.currentTarget.checked)}
+                aria-describedby="speech-audio-notice"
+              />
+              I understand and agree to microphone recording and sending this audio for transcription.
+            </label>
+          </div>
+          <div className="speech-controls">
+            {state === "idle" && (
+              <button className="primary-button" disabled={!audioConsent} onClick={() => void startRecording()}>
+                Start recording
+              </button>
+            )}
 
-          {state === "requesting" && (
-            <p className="speech-hint" role="status">Waiting for microphone access…</p>
-          )}
+            {state === "requesting" && (
+              <p className="speech-hint" role="status">Waiting for microphone access…</p>
+            )}
 
-          {state === "recording" && (
-            <div className="speech-recording-row">
-              <span className="recording-indicator" aria-hidden="true" />
-              <strong role="status">Recording {formatTime(elapsedSeconds)} / 01:00</strong>
-              <button className="secondary-button" onClick={stopRecording}>Stop recording</button>
-            </div>
-          )}
-
-          {state === "ready" && recording && (
-            <div className="speech-review">
-              <audio controls src={audioUrl ?? undefined} aria-label="Recorded English audio" />
-              <div className="speech-actions">
-                <button className="primary-button" onClick={() => void transcribe()}>Transcribe audio</button>
-                <button className="secondary-button" onClick={resetRecording}>Record again</button>
+            {state === "recording" && (
+              <div className="speech-recording-row">
+                <span className="recording-indicator" aria-hidden="true" />
+                <strong role="status">Recording {formatTime(elapsedSeconds)} / 01:00</strong>
+                <button className="secondary-button" onClick={stopRecording}>Stop recording</button>
               </div>
-              <p className="speech-hint">{formatTime(elapsedSeconds)} recorded · {Math.ceil(recording.size / 1024)} KiB</p>
-            </div>
-          )}
+            )}
 
-          {state === "transcribing" && (
-            <p className="speech-hint" role="status">Transcribing your recording…</p>
-          )}
-
-          {state === "done" && (
-            <div className="transcription-result">
-              <div className="transcription-heading">
-                <strong>Transcription</strong>
-                <span>{wordCount} words</span>
+            {state === "ready" && recording && (
+              <div className="speech-review">
+                <audio controls src={audioUrl ?? undefined} aria-label="Recorded English audio" />
+                <div className="speech-actions">
+                  <button className="primary-button" onClick={() => void transcribe()}>Transcribe audio</button>
+                  <button className="secondary-button" onClick={resetRecording}>Record again</button>
+                </div>
+                <p className="speech-hint">{formatTime(elapsedSeconds)} recorded · {Math.ceil(recording.size / 1024)} KiB</p>
               </div>
-              <p>{transcription}</p>
+            )}
+
+            {state === "transcribing" && (
+              <p className="speech-hint" role="status">Transcribing your recording…</p>
+            )}
+
+            {state === "done" && (
+              <div className="transcription-result">
+                <div className="transcription-heading">
+                  <strong>Transcription</strong>
+                  <span>{wordCount} words</span>
+                </div>
+                <p>{transcription}</p>
+                <button className="secondary-button" onClick={resetRecording}>Record another clip</button>
+              </div>
+            )}
+
+            {state === "failed" && (
               <button className="secondary-button" onClick={resetRecording}>Record another clip</button>
-            </div>
-          )}
-
-          {state === "failed" && (
-            <button className="secondary-button" onClick={resetRecording}>Record another clip</button>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
 
       {error && <p className="speech-error" role="alert">{error}</p>}
