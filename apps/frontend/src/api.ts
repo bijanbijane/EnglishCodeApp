@@ -17,6 +17,7 @@ export type Attempt = {
   score: number | null; questions: AttemptQuestion[];
 };
 export type Profile = { id: string; display_name: string | null; created_at: string };
+export type TranscriptionResult = { transcription: string; wordCount: number; language: string; durationSeconds: number; model: string };
 export type ProgressEntry = { lesson_id: string; course_id: string; best_score: number; completed_count: number; lesson_title: string; last_completed_at: string };
 export type LearningHistoryEntry = {
   attemptId: string; lessonId: string; lessonVersion: number;
@@ -81,6 +82,9 @@ export const api = {
   ),
   complete: (attemptId: string) => request<{ status: string; score: number; completedAt: string }>(
     `/attempts/${encodeURIComponent(attemptId)}/complete`, { method: "POST", body: "{}" },
+  ),
+  transcribeAudio: (payload: { consentAccepted: true; audioBase64: string; mimeType: string; durationSeconds: number }) => request<TranscriptionResult>(
+    "/ai/transcriptions", { method: "POST", body: JSON.stringify(payload) },
   ),
   progress: () => request<ProgressEntry[]>("/me/progress"),
   history: (limit = 5, cursor?: string | null) => {

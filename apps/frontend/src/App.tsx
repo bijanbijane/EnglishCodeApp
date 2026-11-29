@@ -7,6 +7,7 @@ import { useLearningProgress } from "./hooks/useLearningProgress";
 import { useAttemptLifecycle } from "./hooks/useAttemptLifecycle";
 import { useCourseCatalog } from "./hooks/useCourseCatalog";
 import { useLearningHistory } from "./hooks/useLearningHistory";
+import SpeechPractice from "./SpeechPractice";
 
 type Screen = "home" | "lesson" | "result" | "content";
 type ContentTab = "vocabulary" | "correction" | "lesson";
@@ -212,6 +213,7 @@ function App() {
     {notice && <div className="notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Dismiss message">×</button></div>}
 
     {screen === "home" && <>
+      <SpeechPractice isAuthenticated={Boolean(profile)} />
       <nav className="dashboard-quick-actions" aria-label="Quick learning access">
         <button className="quick-action-card quick-action-courses" onClick={() => scrollToSection("course-catalog")}>
           <span className="quick-action-icon" aria-hidden="true">▤</span><strong>Courses</strong><small lang="fa" dir="rtl">دوره‌های آموزشی</small>
