@@ -53,6 +53,12 @@ function button(container: HTMLElement, label: string): HTMLButtonElement {
   return found;
 }
 
+function grantAudioConsent(container: HTMLElement) {
+  const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+  if (!checkbox) throw new Error("Audio consent checkbox not found.");
+  checkbox.click();
+}
+
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 let originalMediaDevices: PropertyDescriptor | undefined;
@@ -113,6 +119,7 @@ it("records audio, enforces the client payload cap, and submits a transcription 
   const view = mount();
 
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -156,6 +163,7 @@ it("rejects a recording larger than the upload cap before calling the API", asyn
   const view = mount();
 
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -166,6 +174,31 @@ it("rejects a recording larger than the upload cap before calling the API", asyn
   expect(view.textContent).toContain("exceeded the 1 MiB upload limit");
   expect(transcribe).not.toHaveBeenCalled();
   MockMediaRecorder.nextBlob = audioBlob;
+});
+
+it("does not request microphone access until the learner explicitly consents", async () => {
+  const getUserMedia = vi.fn();
+  Object.defineProperty(navigator, "mediaDevices", {
+    configurable: true,
+    value: { getUserMedia },
+  });
+  vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+  const view = mount();
+
+  expect(button(view, "Start recording").disabled).toBe(true);
+  expect(view.textContent).toContain("sent to Cloudflare Workers AI");
+  expect(view.textContent).toContain("do not include sensitive or private information");
+
+  await act(async () => {
+    button(view, "Start recording").click();
+    await Promise.resolve();
+  });
+  expect(getUserMedia).not.toHaveBeenCalled();
+
+  await act(async () => {
+    grantAudioConsent(view);
+  });
+  expect(button(view, "Start recording").disabled).toBe(false);
 });
 
 it("requires an authenticated learner before recording", () => {
@@ -187,6 +220,7 @@ it("detaches recorder event handlers when the component unmounts", async () => {
 
   const view = mount();
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -222,6 +256,7 @@ it("stops a microphone stream if permission resolves after the component unmount
 
   const view = mount();
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -258,6 +293,7 @@ it("stops the active recorder and releases the microphone when the learner signs
 
   const view = mount();
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -290,6 +326,7 @@ it("discards a microphone permission response when the learner signs out", async
 
   const view = mount();
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -340,6 +377,7 @@ it("does not submit audio when logout occurs while Blob data is being encoded", 
   const view = mount();
 
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
@@ -393,6 +431,7 @@ it("ignores an AI response that arrives after the learner signs out", async () =
   const view = mount();
 
   await act(async () => {
+    grantAudioConsent(view);
     button(view, "Start recording").click();
     await Promise.resolve();
   });
