@@ -4,18 +4,20 @@
 - Repository: bijanbijane/EnglishCodeApp
 - Branch: main
 - Remote: origin = https://github.com/bijanbijane/EnglishCodeApp.git
-- Baseline HEAD before current uncommitted milestone: 86838c9bf033950254eb85f5789108f157f7b9e2
-- Worktree: DIRTY; implementation changes preserved for review/commit.
+- Latest verified implementation commit: 8647c0d7795b013561e9e22207025017b8f1a6b8
+- Latest verified origin/main at handoff: 8647c0d7795b013561e9e22207025017b8f1a6b8
+- Working tree: clean after push verification.
 - Node.js: v26.13.0
 - npm: 11.20.0 globally; backend requires npm >=10.9.2 <11, so backend commands use transient npm 10.9.2.
 - Visible Terminal tab "EnglishCodeApp - Autonomous Engineering" exists with the repository as its working directory.
-- Notion roadmap and backend/frontend execution docs read. PR #55 is closed; its domain contract commit e091165db13f92e594aa9618b3a6125710508f12 is in main history. The roadmap page itself remains stale and requires a dated update.
+- Notion roadmap milestone appended successfully and page opened in panel. PR #55 is closed; its domain contract commit e091165db13f92e594aa9618b3a6125710508f12 is in main history.
 - Outcome/Mapping/Review/Publication/Attempt snapshots/Evidence: verified in Local D1.
 - Versioned A2 learning-content contract, author/reviewer/public reads, exact attempt-pinned content, staged learner flow: verified.
+- Per-stage unscored practice drafts are kept separate and remain local to the screen; integration test covers preservation when navigating between guided and independent practice.
 - Persistent Local D1: migration 0018 applied; lesson pointer is published v2; v1 and mapping v1 remain published/unchanged; mapping v2 is published and has four tasks.
-- Current integration suite: PASS, exit 0, 215.90s. Includes A2 content retrieval, authoring, review, publication, exact mapping, evidence, ownership, idempotency, concurrency, rollback, Telegram auth/replay, RBAC, rate limiting, and frontend API contract compatibility.
+- Wrangler Local D1 integration: PASS, exit 0, 215.90s.
 - Backend typecheck PASS; 26 files / 135 tests PASS.
-- Frontend typecheck PASS; 13 files / 52 tests PASS; Vite build PASS (42 modules).
+- Frontend typecheck PASS; 13 files / 52 tests PASS; Vite build PASS (42 modules). Final per-stage draft behavior rechecked with frontend typecheck and all 52 tests PASS.
 - SQLite verifier and Python compile PASS.
-- No commit, push, remote migration, or deployment performed.
-- Next: final diff/security review; update Notion roadmap with evidence; commit the verified milestone on local main; fetch/reconcile origin/main and push only if permitted.
+- Main implementation commit pushed; HEAD equals origin/main. No remote migration or deployment.
+- Next: begin next roadmap-ready work after A2, starting with design/review of delayed-recall and transfer evidence requirements; keep productive-response evaluation gated by a separate evaluator/rubric/governance workflow.
