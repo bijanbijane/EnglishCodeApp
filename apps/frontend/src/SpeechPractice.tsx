@@ -346,7 +346,7 @@ export default function SpeechPractice({ isAuthenticated }: { isAuthenticated: b
               <div className="speech-review">
                 <audio controls src={audioUrl ?? undefined} aria-label="Recorded English audio" />
                 <div className="speech-actions">
-                  <button className="primary-button" onClick={() => void transcribe()}>Transcribe audio</button>
+                  <button className="primary-button" disabled={!audioConsent} onClick={() => void transcribe()}>Transcribe audio</button>
                   <button className="secondary-button" onClick={resetRecording}>Record again</button>
                 </div>
                 <p className="speech-hint">{formatTime(elapsedSeconds)} recorded · {Math.ceil(recording.size / 1024)} KiB</p>
