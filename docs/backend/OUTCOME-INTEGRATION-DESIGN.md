@@ -1,8 +1,7 @@
 # Outcome Backend Integration Design
 
 **Status:** Proposed; not implemented
-**Initial design baseline:** `main` at `d66bf36e0b6102c0315ffe2415ec2ab927aa5ab7` (before PR #55 was merged).  
-**Synchronized main:** `e091165db13f92e594aa9618b3a6125710508f12` (includes PR #55 domain contracts; backend persistence/runtime remains unchanged).
+**Design baseline:** `main` at `e091165db13f92e594aa9618b3a6125710508f12` (PR #55 merged; backend persistence/runtime remains unchanged).
 **Related work:** PR #55 — Learning Science Foundation and pure `OutcomeTaskMapping` domain contract
 **Scope:** First backend vertical slice for the A2 clarification-selection outcome
 **Runtime constraints:** Cloudflare Workers + D1; Free-first; no new paid or optional infrastructure
@@ -93,7 +92,7 @@ Candidate fields:
 - Composite primary key `(mapping_id, mapping_version, question_version_id)`.
 - Foreign key `(mapping_id, mapping_version)` to `outcome_task_mappings(mapping_id, version)`.
 
-The publication service must execute a scoped ownership check equivalent to:
+The publication service must still execute a scoped ownership check equivalent to (the database composite foreign key is defense in depth, not a replacement for useful validation errors):
 
 ```sql
 SELECT qv.id
@@ -109,7 +108,7 @@ The number of returned rows must equal the number of unique submitted question-v
 Do not reuse the lesson-version-specific review tables. For this first slice, review one exact mapping bundle that binds one exact outcome version to one exact lesson version:
 
 - `outcome_review_requests`: `review_request_id TEXT PRIMARY KEY`, `mapping_id`, `mapping_version`, `outcome_id`, `outcome_version`, `submitted_by_user_id`, `status` (`pending`, `approved`, `rejected`), `reviewer_user_id`, `submitted_at`, and `decided_at`.
-- Composite foreign keys must bind the request to the exact `(mapping_id, mapping_version)` and `(outcome_id, outcome_version)`. Enforce one review request per mapping version.
+- Use one composite foreign key `(mapping_id, mapping_version, outcome_id, outcome_version)` to the corresponding four-column unique key on `outcome_task_mappings`; do not use two independent foreign keys that could bind a valid mapping to a different valid outcome. Enforce one review request per mapping version.
 - A pending request has no reviewer or decision timestamp. An approved/rejected request has both; the reviewer must differ from the submitter. The service must additionally reject a reviewer who authored either the referenced outcome or mapping.
 - `outcome_review_events`: append-only events for submission and reviewer decisions, with actor, request ID, timestamp, action, and bounded metadata. Privileged publication is also recorded through the existing admin audit mechanism.
 - A rejected mapping is revised as a new mapping version and submitted as a new request. Never rewrite a reviewed or published version to resubmit it.
