@@ -94,6 +94,7 @@ Candidate fields:
 - `success_criterion_ids_json TEXT NOT NULL CHECK(json_valid(success_criterion_ids_json))`.
 - Composite primary key `(mapping_id, mapping_version, question_version_id)`.
 - Foreign key `(mapping_id, mapping_version, lesson_version_id)` to `outcome_task_mappings(mapping_id, version, lesson_version_id)`.
+- Foreign key `(question_version_id, lesson_version_id)` to `question_versions(id, lesson_version_id)`; the migration must create the required unique index on the referenced parent columns first.
 
 The publication service must still execute a scoped ownership check equivalent to (the database composite foreign key is defense in depth, not a replacement for useful validation errors):
 
@@ -128,7 +129,7 @@ Candidate snapshot table populated during attempt creation, in the same D1 batch
 - `supported_claim TEXT NOT NULL`.
 - `excluded_claims_json TEXT NOT NULL CHECK(json_valid(excluded_claims_json))`.
 - Primary key `(attempt_id, mapping_id, mapping_version)`.
-- Foreign key `(mapping_id, mapping_version)` to `outcome_task_mappings(mapping_id, version)` and `(outcome_id, outcome_version)` to `learning_outcomes(outcome_id, version)`, so snapshot references cannot drift from persisted versions.
+- One composite foreign key `(mapping_id, mapping_version, outcome_id, outcome_version)` to `outcome_task_mappings(mapping_id, version, outcome_id, outcome_version)`. This ensures the snapshot cannot pair a valid mapping version with a different valid outcome version.
 
 Only mappings published for the exact selected `lesson_version_id` may be snapshotted. The learner request must not choose a mapping. The server resolves eligible mappings from the published lesson version.
 
