@@ -17,7 +17,7 @@ const events = [
   },
 ];
 
-function makeDatabase(roles: string[] = ["admin"]) {
+function makeDatabase(roles: string[] = ["admin"], rowsForFeed = events) {
   const calls: Array<{ sql: string; values: unknown[] }> = [];
   const db = {
     prepare(sql: string) {
@@ -40,8 +40,8 @@ function makeDatabase(roles: string[] = ["admin"]) {
           const cursorTimestamp = statement.values[4] as string | null;
           const cursorId = statement.values[7] as string | null;
           const rows = cursorTimestamp === null
-            ? events
-            : events.filter((event) =>
+            ? rowsForFeed
+            : rowsForFeed.filter((event) =>
                 event.created_at < cursorTimestamp ||
                 (event.created_at === cursorTimestamp && event.id < (cursorId ?? "")),
               );
@@ -127,16 +127,15 @@ describe("admin audit event feed", () => {
   });
 
   it("fails closed on malformed legacy metadata without leaking parser errors", async () => {
-    const fake = makeDatabase();
     const malformedEvents = events.map((event) => ({ ...event, metadata_json: "{" }));
-    const originalAll = fake.db.prepare;
-    // The route's parser is intentionally defensive; malformed metadata becomes an empty object.
-    expect(typeof originalAll).toBe("function");
+    const fake = makeDatabase(["admin"], malformedEvents);
     const response = await app.request(
       "/api/v1/admin/audit",
       { headers: { authorization: `Bearer ${bearer}` } },
       { DB: fake.db },
     );
     expect(response.status).toBe(200);
+    const body = await response.json() as { data: Array<{ metadata: Record<string, unknown> }> };
+    expect(body.data[0].metadata).toEqual({});
   });
 });
