@@ -17,6 +17,7 @@
 
 ## Speech transcription guardrails
 - Authenticated users only; English transcription in this first iteration.
+- The learner must affirm the audio-processing notice before the UI requests microphone access. The transcription API independently requires `consentAccepted: true` and rejects missing/false consent before audio parsing or daily quota reservation. This is an API acknowledgement guard, not a tamper-proof legal consent record; no consent event is persisted in this iteration.
 - Accept only single-track WebM audio containing an Opus track. Other formats (including Ogg and MP4) are rejected in this iteration; a browser client must feature-detect `audio/webm;codecs=opus`.
 - JSON request maximum: 1.5 MiB. Decoded audio maximum: 1 MiB. Cloudflare's Whisper tutorial demonstrates processing 1 MB audio chunks; the application imposes its own stricter per-request cap. See https://developers.cloudflare.com/workers-ai/guides/tutorials/build-a-workers-ai-whisper-with-chunking/.
 - The server parses the EBML structure, validates a single Opus audio track, walks Cluster/Block timestamps, and derives packet durations from Opus TOC values. It handles no lacing, Xiph lacing, fixed-size lacing, and EBML lacing. It does not rely on the optional WebM Info/Duration field.
