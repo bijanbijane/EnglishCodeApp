@@ -3,14 +3,14 @@
 **Status:** Proposed; not implemented
 **Design baseline:** `main` at `e091165db13f92e594aa9618b3a6125710508f12` (PR #55 merged; backend persistence/runtime remains unchanged).
 **Related work:** PR #55 — Learning Science Foundation and pure `OutcomeTaskMapping` domain contract
-**Scope:** First backend vertical slice for the A2 clarification-selection outcome
+**Scope:** First backend integration increment for the A2 clarification-selection outcome
 **Runtime constraints:** Cloudflare Workers + D1; Free-first; no new paid or optional infrastructure
 
 ## 1. Purpose
 
 Connect the versioned learning-outcome and task-mapping contracts in Learning Core to the existing authoring, publication, attempt, and grading workflows.
 
-The first slice is deliberately narrow: an authenticated learner selects an appropriate clarification expression in a published written-dialogue MCQ task. The system may record evidence that the learner selected the keyed response for that exact task and criterion. It must not claim spontaneous speaking, broad A2 proficiency, retention, transfer, or mastery.
+This first backend integration increment is deliberately narrow: an authenticated learner selects an appropriate clarification expression in a published written-dialogue MCQ task. The system may record evidence that the learner selected the keyed response for that exact task and criterion. This increment does not implement delayed recall or transfer; those are subsequent A2 MVP capabilities and may be added only through separately versioned, backend-supported objective tasks with explicit evidence requirements. No increment may claim spontaneous speaking, broad A2 proficiency, retention, transfer, or mastery unless the corresponding evidence path is implemented and validated.
 
 This document is an implementation design, not evidence that the behavior exists.
 
@@ -43,7 +43,7 @@ The current review request table is lesson-version-specific. It should not be si
 ### Explicitly out of scope
 
 - Free-response, writing, speaking, peer interaction, or AI grading.
-- Delayed-recall scheduling, transfer equivalence, spaced repetition orchestration, or adaptive decisions.
+- Delayed-recall scheduling, transfer equivalence, spaced repetition orchestration, or adaptive decisions in this increment. Delayed-recall and transfer tasks remain subsequent A2 MVP work, not evidence delivered by this design.
 - Mastery probabilities, CEFR score conversion, certification, or generalized proficiency claims.
 - New infrastructure (R2, Queues, KV, Durable Objects, external providers).
 - Any remote migration, remote D1 mutation, deployment, or production operation.
