@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
-import { api, type Lesson, type Profile } from "../src/api";
+import { api, type Attempt, type Lesson, type Profile } from "../src/api";
 import { useAttemptLifecycle } from "../src/hooks/useAttemptLifecycle";
 
 const profile: Profile = { id: "user-1", display_name: "Learner", created_at: "2026-11-28T00:00:00Z" };
@@ -16,7 +16,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it("starts and loads an attempt from the server", async () => {
   vi.spyOn(api, "startAttempt").mockResolvedValue({ attemptId: "attempt-1", status: "in_progress" });
-  const loaded = { id: "attempt-1", lesson_id: lesson.id, status: "in_progress" as const, score: null, questions: [] };
+  const loaded = { id: "attempt-1", lesson_id: lesson.id, status: "in_progress" as const, score: null, questions: [], outcomeEvidence: [] };
   vi.spyOn(api, "attempt").mockResolvedValue(loaded);
   let latest: ReturnType<typeof useAttemptLifecycle> | undefined;
   function Harness() {
@@ -50,10 +50,10 @@ it("ignores an attempt response after the authenticated profile changes", async 
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   try {
     await act(async () => { root.render(<Harness />); });
-    let starting: Promise<boolean> | undefined;
+    let starting: Promise<Attempt | null> | undefined;
     await act(async () => { starting = latest?.startAttempt(lesson); });
     await act(async () => { currentProfile = null; root.render(<Harness />); });
-    await act(async () => { resolveLoad?.({ id: "attempt-1", lesson_id: lesson.id, status: "in_progress", score: null, questions: [] }); });
+    await act(async () => { resolveLoad?.({ id: "attempt-1", lesson_id: lesson.id, status: "in_progress", score: null, questions: [], outcomeEvidence: [] }); });
     await act(async () => { await starting; });
     expect(latest?.attempt).toBeNull();
     expect(latest?.busy).toBe(false);

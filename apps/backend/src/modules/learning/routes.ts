@@ -3,6 +3,8 @@ import type { AppEnv } from "../../env";
 import { requireSession } from "../auth/middleware";
 import { AppError } from "../../shared/errors";
 import { decodePageCursor, encodePageCursor } from "../../shared/pagination";
+import { listAttemptOutcomeEvidence } from "../outcomes/repository";
+import { validateLessonLearningContent, type LessonLearningContent } from "../../../../../packages/learning-core/src/lesson-content";
 
 type QuestionForAnswer = {
   id: string;
@@ -75,7 +77,25 @@ learning.post("/lessons/:lessonId/attempts", requireSession, async (c) => {
        JOIN lesson_versions lv ON lv.id = l.current_published_version_id
        JOIN assessment_policy_versions ap ON ap.id = 'percentage-v1'
        WHERE l.id = ? AND l.status = 'published' AND lv.status = 'published'
-         AND EXISTS (SELECT 1 FROM question_versions WHERE lesson_version_id = lv.id)`,
+         AND EXISTS (SELECT 1 FROM question_versions WHERE lesson_version_id = lv.id)
+         AND (
+           lv.outcome_mapping_required = 0
+           OR EXISTS (
+             SELECT 1
+             FROM outcome_task_mappings mapping
+             JOIN learning_outcomes outcome
+               ON outcome.outcome_id = mapping.outcome_id
+              AND outcome.version = mapping.outcome_version
+             WHERE mapping.lesson_version_id = lv.id
+               AND mapping.status = 'published'
+               AND outcome.status = 'published'
+               AND EXISTS (
+                 SELECT 1 FROM outcome_task_mapping_tasks task
+                 WHERE task.mapping_id = mapping.mapping_id
+                   AND task.mapping_version = mapping.version
+               )
+           )
+         )`,
     ).bind(attemptId, c.get("userId"), c.req.param("lessonId")),
     c.env.DB.prepare(
       `INSERT INTO attempt_questions
@@ -85,6 +105,30 @@ learning.post("/lessons/:lessonId/attempts", requireSession, async (c) => {
        JOIN lesson_attempts a ON a.lesson_version_id = q.lesson_version_id
        WHERE a.id = ? AND a.user_id = ? AND a.status = 'in_progress'
          AND changes() = 1`,
+    ).bind(attemptId, attemptId, c.get("userId")),
+    c.env.DB.prepare(
+      `INSERT INTO attempt_outcome_mappings
+         (attempt_id,lesson_version_id,mapping_id,mapping_version,outcome_id,outcome_version,supported_claim,excluded_claims_json)
+       SELECT ?,a.lesson_version_id,m.mapping_id,m.version,m.outcome_id,m.outcome_version,
+              m.supported_claim,m.excluded_claims_json
+       FROM lesson_attempts a
+       JOIN outcome_task_mappings m ON m.lesson_version_id=a.lesson_version_id AND m.status='published'
+       JOIN learning_outcomes o ON o.outcome_id=m.outcome_id AND o.version=m.outcome_version AND o.status='published'
+       WHERE a.id=? AND a.user_id=? AND a.status='in_progress'
+         AND EXISTS (
+           SELECT 1 FROM outcome_task_mapping_tasks task
+           WHERE task.mapping_id=m.mapping_id AND task.mapping_version=m.version
+         )
+         AND NOT EXISTS (
+           SELECT 1
+           FROM outcome_task_mapping_tasks task
+           LEFT JOIN attempt_questions question
+             ON question.attempt_id=a.id
+            AND question.question_version_id=task.question_version_id
+           WHERE task.mapping_id=m.mapping_id
+             AND task.mapping_version=m.version
+             AND question.question_version_id IS NULL
+         )`
     ).bind(attemptId, attemptId, c.get("userId")),
   ]);
 
@@ -101,9 +145,11 @@ learning.post("/lessons/:lessonId/attempts", requireSession, async (c) => {
 learning.get("/attempts/:attemptId", requireSession, async (c) => {
   const attemptId = c.req.param("attemptId");
   const attempt = await c.env.DB.prepare(
-    `SELECT id, lesson_id, lesson_version, lesson_version_id, assessment_policy_version_id, status, score, started_at, completed_at
-     FROM lesson_attempts
-     WHERE id = ? AND user_id = ?
+    `SELECT a.id, a.lesson_id, a.lesson_version, a.lesson_version_id, a.assessment_policy_version_id,
+            a.status, a.score, a.started_at, a.completed_at, lv.learning_content_json
+     FROM lesson_attempts a
+     INNER JOIN lesson_versions lv ON lv.id = a.lesson_version_id
+     WHERE a.id = ? AND a.user_id = ?
      LIMIT 1`,
   ).bind(attemptId, c.get("userId")).first<{
     id: string;
@@ -115,9 +161,26 @@ learning.get("/attempts/:attemptId", requireSession, async (c) => {
     score: number | null;
     started_at: string;
     completed_at: string | null;
+    learning_content_json: string;
   }>();
 
   if (!attempt) throw new AppError("NOT_FOUND", "Attempt was not found.", 404);
+
+  let learningContent: LessonLearningContent | null = null;
+  try {
+    const parsed = JSON.parse(attempt.learning_content_json ?? "{}") as unknown;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      throw new Error("Learning content must be an object.");
+    }
+    if (Object.keys(parsed).length > 0) {
+      const validation = validateLessonLearningContent(parsed);
+      if (!validation.valid) throw new Error("Learning content failed schema validation.");
+      learningContent = parsed as LessonLearningContent;
+    }
+  } catch {
+    throw new AppError("INTERNAL_ERROR", "Attempt learning content is invalid.", 500);
+  }
+  const { learning_content_json: _learningContentJson, ...publicAttempt } = attempt;
 
   const result = await c.env.DB.prepare(
     `SELECT q.question_id, q.question_type, q.prompt, q.options_json, q.position,
@@ -157,8 +220,12 @@ learning.get("/attempts/:attemptId", requireSession, async (c) => {
     };
   });
 
+  const outcomeEvidence = attempt.status === "completed"
+    ? await listAttemptOutcomeEvidence(c.env.DB, attemptId, c.get("userId"))
+    : [];
+
   return c.json({
-    data: { ...attempt, questions },
+    data: { ...publicAttempt, learningContent, questions, outcomeEvidence },
     meta: { requestId: c.get("requestId") },
   });
 });
@@ -318,11 +385,14 @@ learning.post("/attempts/:attemptId/complete", requireSession, async (c) => {
     throw new AppError("CONFLICT", "The attempt cannot be completed in its current state.", 409);
   }
 
+  const outcomeEvidence = await listAttemptOutcomeEvidence(c.env.DB, attemptId, userId);
+
   return c.json({
     data: {
       status: attempt.status,
       score: attempt.score,
       completedAt: attempt.completed_at,
+      outcomeEvidence,
     },
     meta: { requestId: c.get("requestId") },
   });

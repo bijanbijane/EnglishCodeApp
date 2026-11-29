@@ -75,3 +75,11 @@ It also adds an original, dependency-free exercise contract and a sample pack fo
 
 See [data source and quality notes](data/SOURCES.md) before publishing or adapting any imported content. Vendored samples are source material, not yet approved learner-facing lessons.
 
+
+## Versioned learner-facing lesson content
+
+`src/lesson-content.ts` defines a bounded, dependency-free contract for the instructional sequence stored with a specific immutable `lesson_versions` row. It requires a measurable objective, unique success criteria, target-language phrases with communicative functions/examples, and the ordered stages Context → Input → Noticing → Guided Practice → Independent Practice, with optional Reflection.
+
+This is the learner-facing Learn sequence for a published lesson, not the broader eight-stage authoring blueprint above. Independent writing/speaking prompts remain unscored and are not stored as performance evidence. The public API validates content before returning it; attempt reads resolve the content through the exact `lesson_version_id` pinned to the attempt. Legacy versions default to an empty object and return no instructional sequence.
+
+The A2 Requesting Clarification seed is a synthetic Local D1 development fixture. Its selected-response assessment supports only item-level recognition/selection in the sampled written-dialogue context. It does not establish spontaneous speaking/writing, retention, transfer, mastery, or general CEFR proficiency.

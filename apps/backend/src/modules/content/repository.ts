@@ -17,6 +17,7 @@ export type LessonRow = {
   position: number;
   version: number;
   lesson_version_id: string;
+  learning_content_json?: string;
 };
 
 export type QuestionRow = {
@@ -51,7 +52,7 @@ export const contentRepository = {
   getPublishedLesson(db: D1Database, lessonId: string): Promise<LessonRow | null> {
     return db.prepare(
       `SELECT l.id, l.course_id, l.slug, lv.title, lv.description, lv.level,
-              lv.position, lv.version, lv.id AS lesson_version_id
+              lv.position, lv.version, lv.id AS lesson_version_id, lv.learning_content_json
        FROM lessons l
        JOIN lesson_versions lv ON lv.id = l.current_published_version_id
        WHERE l.id = ? AND l.status = 'published' AND lv.status = 'published'

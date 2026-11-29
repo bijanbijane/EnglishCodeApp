@@ -2,7 +2,7 @@
 
 پلتفرم آموزش زبان انگلیسی با محوریت Telegram Bot و Telegram Mini App؛ با مسیر توسعهٔ تدریجی به وب‌اپلیکیشن و اپلیکیشن موبایل.
 
-> **وضعیت مخزن (۲۸ نوامبر ۲۰۲۶):** `main` در commit `[current main HEAD](https://github.com/bijanbijane/EnglishCodeApp/tree/main)` قرار دارد. Backend مبتنی بر Workers/Hono و API نسخه‌بندی‌شده، Telegram HMAC/session، attempt و grading سمت سرور، progress، RBAC و گردش author/reviewer/publisher در کد main وجود دارند. زنجیرهٔ migrationهای main از `0001` تا `0016` است. GitHub Actions روی PRهای مشخص، از جمله PRهای #26، #28 و #30، برای commitهای دقیق آن‌ها موفق بوده است؛ این شواهد به‌تنهایی موفقیت workflow مستقل روی head فعلی main را ثابت نمی‌کند. محتوای A1 فعلی شامل ۹ واحد، ۴۵ درس و ۱۸۰ MCQ است و هنوز دورهٔ کامل چهارمهارته محسوب نمی‌شود. هیچ Production deployment یا remote migration در این روند انجام نشده است.
+> **وضعیت مخزن (۲۹ نوامبر ۲۰۲۶):** شاخهٔ محلی `main` بر پایهٔ commit `86838c9bf033950254eb85f5789108f157f7b9e2` است؛ working tree شامل تغییرات محلیِ هنوز commit‌نشده برای Outcome/Evidence، migrationهای `0017` و `0018` و vertical slice آموزش A2 Requesting Clarification است. این تغییرات تا زمان ثبت commit بخشی از remote `main` محسوب نمی‌شوند. Backend مبتنی بر Workers/Hono، Telegram HMAC/session، grading سمت سرور، progress و RBAC در baseline وجود دارند. در working tree فعلی، گردش versioned outcome/mapping/review/publication و evidence مشتق‌شده از پاسخ سرور اضافه شده است. A2 Requesting Clarification دارای محتوای آموزشی نسخه‌بندی‌شده و assessment چهارگزینه‌ای است؛ evidence فقط انتخاب پاسخ در متن کوتاه را پوشش می‌دهد و ادعای speaking، transfer، retention، mastery یا سطح CEFR نمی‌کند. زنجیرهٔ migrationهای working tree از `0001` تا `0018` است و Local D1 integration و frontend/backend checks با موفقیت اجرا شده‌اند. هیچ Production deployment یا remote migration انجام نشده است.
 
 ## هدف محصول
 
@@ -18,7 +18,7 @@
 | زبان اصلی | TypeScript | انتخاب معماری |
 | فرانت‌اند | React + Vite | انتخاب معماری؛ نیازمند نمونه‌سازی و آزمون |
 | API | Hono روی Cloudflare Workers | انتخاب پیشنهادی؛ سازگاری باید در نمونهٔ اجرایی تأیید شود |
-| دیتابیس عملیاتی | Cloudflare D1 (SQLite) | migration پایه و seed ثبت شده؛ اجرای Local D1 و ظرفیت هنوز آزموده نشده‌اند |
+| دیتابیس عملیاتی | Cloudflare D1 (SQLite) | migrationهای forward-only تا 0018 و seedهای A2 ثبت شده‌اند؛ Local D1 integration و مسیر migrate/seed محلی آزموده شده‌اند؛ remote D1/Production اجرا نشده است |
 | لایهٔ دسترسی داده | SQL و Repository؛ Drizzle فقط پس از آزمون سازگاری مهاجرت‌ها | تصمیم مشروط |
 | فایل و صوت | Cloudflare R2 | برای فایل‌ها؛ نه ذخیرهٔ باینری در D1 |
 | پردازش پس‌زمینه | Cloudflare Queues | فقط برای کارهای واقعاً غیرهم‌زمان |
@@ -150,13 +150,15 @@ EnglishCodeApp/
 - [x] اعتبارسنجی Telegram initData در سمت سرور و session token hash
 - [x] attempt، پاسخ، grading سمت سرور، snapshot و progress
 - [x] RBAC و گردش author/reviewer/admin publication
-- [x] migrationهای main از `0001` تا `0016`
+- [x] migrationهای working tree از `0001` تا `0018` (0017 Outcome/Evidence و 0018 versioned lesson learning content)
+- [x] Outcome/Mapping draft-review-publish، exact-version attempt snapshots و server-derived item evidence
+- [x] A2 Requesting Clarification v2: شش مرحلهٔ آموزشی، functional phrases، MCQ assessment و inference-bounded feedback
 - [x] A1 foundation: ۹ واحد، ۴۵ درس و ۱۸۰ MCQ؛ recognition-focused
-- [ ] D1-compatible progress projection rebuild
+- [x] D1-compatible progress projection rebuild در Local D1 integration
 - [ ] Owner-operated admin bootstrap/grant/revoke و export/delete
 - [ ] تکمیل cross-user، role-revocation و concurrency test matrix
 - [ ] Backup/restore drill، observability و load baseline
-- [ ] اعتبارسنجی end-to-end انتشار محتوا در Local D1
+- [x] اعتبارسنجی end-to-end author/review/publish محتوا و Outcome در Local D1
 - [ ] آمادگی انتشار عملیاتی؛ هیچ ادعای Production readiness وجود ندارد
 
 ## اسناد

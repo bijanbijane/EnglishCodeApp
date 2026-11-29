@@ -1,7 +1,7 @@
 # Outcome Backend Integration Design
 
-**Status:** Proposed; not implemented
-**Design baseline:** `main` at `e091165db13f92e594aa9618b3a6125710508f12` (PR #55 merged; backend persistence/runtime remains unchanged).
+**Status:** First A2 objective slice implemented locally on `main`; Wrangler Local D1 integration passed, including forced snapshot rollback. Not deployed or applied to any remote database.
+**Design baseline:** `main` at `86838c9bf033950254eb85f5789108f157f7b9e2` before implementation (PR #55 merged; domain contracts are present).
 **Related work:** PR #55 — Learning Science Foundation and pure `OutcomeTaskMapping` domain contract
 **Scope:** First backend integration increment for the A2 clarification-selection outcome
 **Runtime constraints:** Cloudflare Workers + D1; Free-first; no new paid or optional infrastructure
@@ -48,13 +48,13 @@ The current review request table is lesson-version-specific. It should not be si
 - New infrastructure (R2, Queues, KV, Durable Objects, external providers).
 - Any remote migration, remote D1 mutation, deployment, or production operation.
 
-## 4. Persistence design to validate against Local D1
+## 4. Persistence design and implemented schema
 
-The following is a candidate forward-only schema. It is not a migration file and must be reconciled with the complete current schema and SQLite/D1 behavior before implementation.
+The design below was reconciled against the current schema and implemented as forward-only migration `0017_outcome_evidence_backend.sql`. It has been exercised through SQLite migration verification and Wrangler Local D1 integration; no shared or remote database has been migrated.
 
 ### 4.1 `learning_outcomes`
 
-Candidate fields:
+Implemented fields:
 
 - `outcome_id TEXT NOT NULL` — stable logical outcome identifier shared by all versions.
 - `version INTEGER NOT NULL CHECK(version > 0)`.
@@ -67,7 +67,7 @@ Published rows must be immutable. A new definition is a new version, never an up
 
 ### 4.2 `outcome_task_mappings`
 
-Candidate fields:
+Implemented fields:
 
 - `mapping_id TEXT NOT NULL` — stable logical mapping identifier shared by all versions.
 - `version INTEGER NOT NULL CHECK(version > 0)`.
@@ -84,7 +84,7 @@ Candidate fields:
 
 ### 4.3 `outcome_task_mapping_tasks`
 
-Candidate fields:
+Implemented fields:
 
 - `mapping_id TEXT NOT NULL`, `mapping_version INTEGER NOT NULL`.
 - `lesson_version_id TEXT NOT NULL`.
@@ -111,9 +111,9 @@ The number of returned rows must equal the number of unique submitted question-v
 
 Do not reuse the lesson-version-specific review tables. For this first slice, review one exact mapping bundle that binds one exact outcome version to one exact lesson version:
 
-- `outcome_review_requests`: `review_request_id TEXT PRIMARY KEY`, `mapping_id`, `mapping_version`, `outcome_id`, `outcome_version`, `submitted_by_user_id`, `status` (`pending`, `approved`, `rejected`), `reviewer_user_id`, `submitted_at`, and `decided_at`.
+- `outcome_review_requests`: `review_request_id TEXT PRIMARY KEY`, `mapping_id`, `mapping_version`, `outcome_id`, `outcome_version`, `submitted_by_user_id`, `status` (`pending`, `approved`, `rejected`, `published`), `reviewer_user_id`, `submitted_at`, and `decided_at`.
 - Use one composite foreign key `(mapping_id, mapping_version, outcome_id, outcome_version)` to the corresponding four-column unique key on `outcome_task_mappings`; do not use two independent foreign keys that could bind a valid mapping to a different valid outcome. Enforce one review request per mapping version.
-- A pending request has no reviewer or decision timestamp. An approved/rejected request has both; the reviewer must differ from the submitter. The service must additionally reject a reviewer who authored either the referenced outcome or mapping.
+- A pending request has no reviewer or decision timestamp. An approved/rejected/published request has a decision timestamp; the reviewer must differ from the submitter. The service must additionally reject a reviewer who authored either the referenced outcome or mapping.
 - `outcome_review_events`: append-only events for submission and reviewer decisions, with actor, request ID, timestamp, action, and bounded metadata. Privileged publication is also recorded through the existing admin audit mechanism.
 - A rejected mapping is revised as a new mapping version and submitted as a new request. Never rewrite a reviewed or published version to resubmit it.
 
@@ -121,7 +121,7 @@ The reviewer approves/rejects the exact pair; only an admin may publish that app
 
 ### 4.5 `attempt_outcome_mappings`
 
-Candidate snapshot table populated during attempt creation, in the same D1 batch as `lesson_attempts` and `attempt_questions`:
+Implemented snapshot table populated during attempt creation, in the same D1 batch as `lesson_attempts` and `attempt_questions`:
 
 - `attempt_id TEXT NOT NULL`.
 - `lesson_version_id TEXT NOT NULL` — copied from the server-selected parent attempt, never supplied by the learner.
@@ -156,15 +156,15 @@ Do not count an attempt as evidence merely because it was created or completed. 
 
 The current MCQ grader provides objective correctness but not independent evaluation of discourse quality, pragmatic appropriateness beyond the keyed item, or spontaneous production. Evidence is therefore conditional on the reviewed item and its answer key.
 
-## 6. API and authorization outline
+## 6. API and authorization
 
-The exact route contract should follow the existing Hono module conventions after local inspection. Proposed responsibilities:
+Implemented in `apps/backend/src/modules/outcomes/routes.ts`, following the existing Hono module conventions:
 
-- Author endpoints create and edit draft outcome/mapping versions only.
+- Author endpoints create draft outcome/mapping versions; revisions create a new version rather than editing a submitted or published version.
 - Reviewer endpoints read draft material and record approve/reject decisions; authors cannot review their own submissions.
 - Admin publication endpoints publish only approved, fully validated versions.
 - Learner attempt endpoints remain unchanged at the request-contract level; mapping selection is server-side.
-- Learner result endpoints may expose bounded evidence summaries only after verifying attempt ownership.
+- `GET /attempts/:attemptId` and `POST /attempts/:attemptId/complete` expose bounded evidence summaries only after verifying attempt ownership and completion.
 
 All writes require session and database-backed role checks. Audit events must identify actor, resource/version, action, request ID, and bounded metadata. Public content DTOs must not expose answer keys, excluded/internal review metadata, or unpublished versions.
 
@@ -193,20 +193,40 @@ Do not make the current lesson review table polymorphic as a shortcut. Reuse sha
 
 ## 9. Acceptance criteria
 
-- [ ] A published outcome version is immutable and retrievable by exact ID/version.
-- [ ] A mapping cannot reference a missing outcome version, lesson version, or question version.
-- [ ] A question from another lesson version is rejected even if its ID is valid.
-- [ ] Mapping criteria must exist in the exact referenced outcome version.
-- [ ] Only supported MCQ/selected-response tasks can be published in this slice.
-- [ ] Author, reviewer, and publisher responsibilities remain separated; self-review is denied.
-- [ ] A learner cannot submit or override mapping IDs, versions, outcome IDs, correctness, or roles.
-- [ ] Attempt and mapping snapshots are written atomically and remain tied to exact outcome, mapping, and lesson versions through composite foreign keys and evidence-query joins.
-- [ ] Legacy attempts without snapshots remain unattributed.
-- [ ] Public learner DTOs do not reveal answer keys or private review data.
-- [ ] Evidence statements are item-level and include inference limits; no mastery/CEFR certification claim is emitted.
-- [ ] D1 failure cannot produce a false success response or partial attempt.
-- [ ] Local D1 and all backend CI gates pass.
+- [x] A published outcome version is immutable and retrievable by exact ID/version.
+- [x] A mapping cannot reference a missing outcome version, lesson version, or question version.
+- [x] A question from another lesson version is rejected even if its ID is valid.
+- [x] Mapping criteria must exist in the exact referenced outcome version.
+- [x] Only supported MCQ/selected-response tasks can be published in this slice.
+- [x] Author, reviewer, and publisher responsibilities remain separated; self-review is denied.
+- [x] A learner cannot submit or override mapping IDs, versions, outcome IDs, correctness, or roles.
+- [x] Attempt and mapping snapshots are written atomically and remain tied to exact outcome, mapping, and lesson versions through composite foreign keys and evidence-query joins.
+- [x] Legacy attempts without snapshots remain unattributed.
+- [x] Public learner DTOs do not reveal answer keys or private review data.
+- [x] Evidence statements are item-level and include inference limits; no mastery/CEFR certification claim is emitted.
+- [x] D1 failure cannot produce a false success response or partial attempt.
+- [x] Local D1, backend typecheck/Vitest/SQLite, and frontend typecheck/tests/build pass locally. GitHub Actions CI has not been run against this uncommitted worktree.
 
 ## 10. Current implementation status
 
-No schema, API, repository, or runtime behavior is changed by this design document. No migration, remote D1 operation, deployment, or production change is performed. Implementation is blocked on obtaining a local checkout and running the baseline checks; GitHub source inspection alone is insufficient to certify a backend change.
+Implemented on the local `main` checkout:
+
+- Forward-only migration `0017_outcome_evidence_backend.sql` adds `learning_outcomes`, `outcome_task_mappings`, `outcome_task_mapping_tasks`, `outcome_review_requests`, `outcome_review_events`, and `attempt_outcome_mappings`.
+- The migration adds exact composite foreign keys, supporting indexes, JSON/enum checks, outcome/mapping state transitions, published-version immutability, append-only review events, immutable attempt mapping snapshots, and `lesson_versions.outcome_mapping_required` (default `0` for legacy lessons).
+- Role-protected APIs implement outcome draft/version creation, mapping draft/version creation, review submission, reviewer queue/detail/decision, and admin publication. Public reads expose only an exact published outcome version.
+- Mapping validation checks criterion references and exact question-to-lesson ownership. Reviewers cannot be the submitter, mapping author, or outcome author.
+- Attempt creation inserts published mapping snapshots after question snapshots in the same D1 batch. Lessons that opt into `outcome_mapping_required=1` cannot start without a published mapping; legacy lessons remain compatible and their attempts stay unattributed.
+- Item-level observations are derived from the exact attempt/mapping/question snapshots and server-graded answer ledger. A supported claim is returned only for a correct response; excluded claims remain explicit. No duplicate answer/evidence ledger is introduced.
+- Synthetic development seeds add A2 Requesting Clarification v1 and an additive v2 instructional-content upgrade. The v2 seed preserves immutable v1, copies exact question versions, and creates mapping v2. Seed review metadata is not a record of human pedagogical approval; this is not approved production curriculum or a validated CEFR assessment.
+- Frontend completion results display item-level observations and inference limits without claiming proficiency or mastery.
+
+Backend typecheck, 26 Vitest files / 135 tests, SQLite migration/seed/invariant verification, frontend typecheck/tests/build, and the full Wrangler Local D1 integration suite have passed. Local D1 coverage includes outcome authoring/review/publication, exact-version retrieval, cross-lesson rejection, published immutability, mapping snapshots, item-level evidence, forced snapshot-batch rollback, legacy-attempt non-attribution, and progress rebuild. No remote D1 operation, migration, deployment, or production change has been performed.
+
+Still out of scope: delayed recall scheduling, parallel-form equivalence, transfer probes, constructed/performance evaluation, speaking/writing scoring, adaptive decisions, CEFR score conversion, and broad mastery/proficiency claims.
+
+
+### Versioned A2 instructional content — 2026-11-29
+
+Migration `0018_versioned_lesson_learning_content.sql` adds validated `learning_content_json` to immutable lesson versions. The A2 Requesting Clarification seed now includes a six-stage learner sequence (context, input, noticing, guided practice, independent practice, reflection), measurable success criteria, and functional clarification phrases. Public lesson and authenticated attempt DTOs expose only validated content from the published/attempt-pinned lesson version; admin authoring can replace or preserve it and reviewer details can inspect it. Independent writing practice is explicitly unscored and is not treated as performance evidence.
+
+The frontend presents the instructional sequence before the MCQ assessment, then displays server-derived item-level evidence with explicit inference limits. Final local validation: backend typecheck; 26 Vitest files / 135 tests; SQLite migration/immutability verifier; Wrangler Local D1 integration (194.22s); frontend typecheck; 13 Vitest files / 52 tests; Vite production build (42 modules). No GitHub Actions CI, remote migration, deployment, or production change has been performed.

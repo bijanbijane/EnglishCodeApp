@@ -26,19 +26,19 @@ export function useAttemptLifecycle({
     return () => { generation.current += 1; };
   }, [profile?.id]);
 
-  const startAttempt = useCallback(async (lesson: Lesson) => {
-    if (!profile || busy) return false;
+  const startAttempt = useCallback(async (lesson: Lesson): Promise<Attempt | null> => {
+    if (!profile || busy) return null;
     const requestGeneration = generation.current;
     setBusy(true);
     try {
       const created = await api.startAttempt(lesson.id);
       const loaded = await api.attempt(created.attemptId);
-      if (generation.current !== requestGeneration) return false;
+      if (generation.current !== requestGeneration) return null;
       setAttempt(loaded);
-      return true;
+      return loaded;
     } catch (error) {
       if (generation.current === requestGeneration) onError(messageOf(error, "Could not start this lesson."));
-      return false;
+      return null;
     } finally {
       if (generation.current === requestGeneration) setBusy(false);
     }
@@ -92,6 +92,12 @@ export function useAttemptLifecycle({
     try {
       const result = await api.complete(currentAttempt.id);
       if (generation.current !== requestGeneration) return;
+      setAttempt((current) => current?.id === currentAttempt.id ? {
+        ...current,
+        status: "completed",
+        score: result.score,
+        outcomeEvidence: result.outcomeEvidence,
+      } : current);
       onCompleted(result.score);
       try {
         await refreshProgress();

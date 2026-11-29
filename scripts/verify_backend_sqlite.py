@@ -5,6 +5,7 @@ This is a SQLite compatibility test. It does not replace a Cloudflare Local D1
 or concurrent Worker integration test.
 """
 from pathlib import Path
+import json
 import sqlite3
 import tempfile
 
@@ -116,6 +117,47 @@ def main() -> None:
         db.executescript(a1_unit_09_sql)
         db.executescript(a1_unit_09_sql)  # Unit 9 must also be idempotent.
 
+        a2_seed = ROOT / "database" / "seeds" / "0011_a2_requesting_clarification.sql"
+        a2_seed_sql = a2_seed.read_text(encoding="utf-8")
+        db.executescript(a2_seed_sql)
+        db.executescript(a2_seed_sql)  # The legacy A2 fixture must be idempotent.
+        a2_upgrade_seed = ROOT / "database" / "seeds" / "0012_a2_requesting_clarification_v2.sql"
+        a2_upgrade_sql = a2_upgrade_seed.read_text(encoding="utf-8")
+        db.executescript(a2_upgrade_sql)
+        db.executescript(a2_upgrade_sql)  # Versioned instructional upgrade must be idempotent.
+
+        a2_lesson = db.execute(
+            """SELECT l.current_published_version_id,lv.status,lv.outcome_mapping_required,lv.learning_content_json
+               FROM lessons l JOIN lesson_versions lv ON lv.id=l.current_published_version_id
+               WHERE l.id='a2-clarification-01'"""
+        ).fetchone()
+        assert a2_lesson is not None
+        assert a2_lesson["current_published_version_id"] == "a2-clarification-01:v2"
+        assert a2_lesson["status"] == "published"
+        assert a2_lesson["outcome_mapping_required"] == 1
+        legacy_a2_v1 = db.execute(
+            "SELECT status,learning_content_json FROM lesson_versions WHERE id='a2-clarification-01:v1'"
+        ).fetchone()
+        assert legacy_a2_v1["status"] == "published"
+        assert legacy_a2_v1["learning_content_json"] == "{}"
+        a2_learning_content = json.loads(a2_lesson["learning_content_json"])
+        assert a2_learning_content["schemaVersion"] == 1
+        assert [stage["type"] for stage in a2_learning_content["stages"]][:5] == [
+            "context", "input", "noticing", "guided_practice", "independent_practice"
+        ]
+        assert db.execute(
+            "SELECT COUNT(*) FROM outcome_task_mapping_tasks WHERE mapping_id='a2-clarification-mcq' AND mapping_version=2 AND lesson_version_id='a2-clarification-01:v2'"
+        ).fetchone()[0] == 4
+        assert db.execute(
+            "SELECT status FROM outcome_task_mappings WHERE mapping_id='a2-clarification-mcq' AND version=2"
+        ).fetchone()[0] == "published"
+        assert db.execute(
+            "SELECT status FROM outcome_task_mappings WHERE mapping_id='a2-clarification-mcq' AND version=1"
+        ).fetchone()[0] == "published"
+        assert db.execute(
+            "SELECT status FROM learning_outcomes WHERE outcome_id='a2.reception.clarification-selection' AND version=1"
+        ).fetchone()[0] == "published"
+
         a1_counts = db.execute(
             """SELECT COUNT(*) AS lesson_count,
                       SUM(CASE WHEN lv.status='published'
@@ -221,6 +263,15 @@ def main() -> None:
         assert published_detail["description"] == "Practice common greetings and polite introductions."
         assert published_detail["description"] != "Stale legacy description"
         db.commit()
+        try:
+            db.execute(
+                "UPDATE lesson_versions SET learning_content_json=? WHERE id=?",
+                ("{}", published["current_published_version_id"]),
+            )
+            db.commit()
+            raise AssertionError("published lesson learning content must be immutable")
+        except sqlite3.IntegrityError:
+            db.rollback()
 
         # Attempt creation pins a published lesson and assessment policy, then snapshots
         # the exact published question versions and their weights in one transaction.

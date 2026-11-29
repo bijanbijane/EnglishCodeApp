@@ -12,6 +12,7 @@ import {
   type LearningHistoryEntry,
   type Profile,
   type ProgressEntry,
+  type LessonLearningContent,
 } from "../src/api";
 
 const profile: Profile = {
@@ -63,6 +64,39 @@ const savedHistory: LearningHistoryEntry = {
   questionCount: 2,
   correctAnswerCount: 2,
 };
+const sampleLearningContent: LessonLearningContent = {
+  schemaVersion: 1,
+  objective: "Identify an unclear reference and choose a polite clarification question.",
+  successCriteria: [
+    { id: "identify-gap", description: "Identify the unclear reference." },
+    { id: "ask-focused-question", description: "Ask for the missing meaning." },
+  ],
+  targetLanguage: [
+    { phrase: "Could you clarify ...?", function: "Ask for meaning.", example: "Could you clarify what you mean by it?" },
+    { phrase: "Which ... do you mean?", function: "Identify a missing detail.", example: "Which office do you mean?" },
+  ],
+  stages: [
+    { id: "context", type: "context", title: "Find the information gap", instructions: "Read the unclear message.", learnerAction: "Name the unclear part.", expectedEvidence: "You identify the missing detail." },
+    { id: "input", type: "input", title: "Read a model", instructions: "Read the short exchange.", learnerAction: "Match the question to the missing detail.", expectedEvidence: "You identify the requested detail." },
+    { id: "noticing", type: "noticing", title: "Clarification is not repetition", instructions: "Compare clarification with repetition.", learnerAction: "Choose the correct purpose.", expectedEvidence: "You distinguish the purposes." },
+    { id: "guided-practice", type: "guided_practice", title: "Build a focused question", instructions: "Choose a useful clarification phrase.", learnerAction: "Write one polite question.", expectedEvidence: "Your question requests the missing meaning." },
+    { id: "independent-practice", type: "independent_practice", title: "Try a new message", instructions: "Write a new clarification question.", learnerAction: "Create an original example.", expectedEvidence: "You self-check the target criteria." },
+  ],
+};
+
+const sampleOutcomeEvidence = {
+  outcomeId: "a2.reception.clarification-selection",
+  outcomeVersion: 1,
+  mappingId: "a2-clarification-mcq",
+  mappingVersion: 1,
+  questionId: "question-greetings-001",
+  questionVersionId: "question-greetings-001:v1",
+  criterionId: "request-clarification",
+  isCorrect: true,
+  observedAt: "2026-11-27T00:05:00.000Z",
+  supportedClaim: "The learner selected a contextually appropriate clarification expression in the sampled written-dialogue multiple-choice task.",
+  excludedClaims: ["spontaneous speaking", "mastery"],
+};
 
 function makeAttempt(answers: Record<string, string> = {}): Attempt {
   return {
@@ -70,6 +104,8 @@ function makeAttempt(answers: Record<string, string> = {}): Attempt {
     lesson_id: lesson.id,
     status: "in_progress",
     score: null,
+    learningContent: sampleLearningContent,
+    outcomeEvidence: [],
     questions: [
       {
         id: "question-greetings-001",
@@ -187,6 +223,7 @@ it("runs the Telegram sign-in, lesson, answer, completion, progress, and logout 
     status: "completed",
     score: 100,
     completedAt: "2026-11-27T00:05:00.000Z",
+    outcomeEvidence: [sampleOutcomeEvidence],
   });
   vi.spyOn(api, "logout").mockResolvedValue({ loggedOut: true });
 
@@ -232,6 +269,48 @@ it("runs the Telegram sign-in, lesson, answer, completion, progress, and logout 
     await act(async () => {
       findButton(container, "Start Greetings and Introductions").click();
     });
+    expect(container.textContent).toContain("Learning objective");
+    expect(container.textContent).toContain("Find the information gap");
+    expect(container.textContent).toContain("Could you clarify ...?");
+    for (let index = 0; index < 3; index += 1) {
+      await act(async () => {
+        findButton(container, "Next step").click();
+      });
+    }
+    const practiceInput = container.querySelector<HTMLTextAreaElement>("#lesson-practice-response");
+    expect(practiceInput).not.toBeNull();
+    await act(async () => {
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      valueSetter?.call(practiceInput, "Could you clarify what you mean by the second file?");
+      practiceInput?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(practiceInput?.value).toBe("Could you clarify what you mean by the second file?");
+    await act(async () => {
+      findButton(container, "Next step").click();
+    });
+    expect(container.textContent).toContain("Try a new message");
+    expect(container.querySelector<HTMLTextAreaElement>("#lesson-practice-response")?.value).toBe("");
+    await act(async () => {
+      const practice = container.querySelector<HTMLTextAreaElement>("#lesson-practice-response");
+      const valueSetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      valueSetter?.call(practice, "Which item do you mean?");
+      practice?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      findButton(container, "Previous step").click();
+    });
+    expect(container.querySelector<HTMLTextAreaElement>("#lesson-practice-response")?.value).toBe(
+      "Could you clarify what you mean by the second file?",
+    );
+    await act(async () => {
+      findButton(container, "Next step").click();
+    });
+    expect(container.querySelector<HTMLTextAreaElement>("#lesson-practice-response")?.value).toBe(
+      "Which item do you mean?",
+    );
+    await act(async () => {
+      findButton(container, "Start assessment").click();
+    });
     expect(container.textContent).toContain("Choose the correct greeting for the morning.");
 
     await act(async () => {
@@ -258,6 +337,9 @@ it("runs the Telegram sign-in, lesson, answer, completion, progress, and logout 
       findButton(container, "Complete lesson").click();
     });
     expect(container.querySelector(".result-score")?.textContent).toContain("100");
+    expect(container.textContent).toContain("What this task showed");
+    expect(container.textContent).toContain("Correct response");
+    expect(container.textContent).toContain("spontaneous speaking");
     expect(container.textContent).toContain("Your result has been saved");
 
     await act(async () => {

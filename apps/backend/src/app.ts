@@ -10,6 +10,7 @@ import learningRoutes from "./modules/learning/routes";
 import telegramRoutes from "./modules/telegram/webhook";
 import { adminRoutes } from "./modules/admin/routes";
 import adminReadRoutes from "./modules/admin/audit-routes";
+import outcomeRoutes, { publicOutcomeRoutes } from "./modules/outcomes/routes";
 
 const app = new Hono<AppEnv>();
 
@@ -85,12 +86,14 @@ app.get("/api/v1/ready", async (c) => {
 });
 
 app.route("/api/v1", contentRoutes);
+app.route("/api/v1", publicOutcomeRoutes);
 app.route("/api/v1", authRoutes);
 app.route("/api/v1", userRoutes);
 app.route("/api/v1", learningRoutes);
 app.route("/api/v1", telegramRoutes);
 app.route("/api/v1/admin", adminRoutes);
 app.route("/api/v1/admin", adminReadRoutes);
+app.route("/api/v1/admin", outcomeRoutes);
 
 app.notFound((c) =>
   c.json(

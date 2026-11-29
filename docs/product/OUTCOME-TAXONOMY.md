@@ -175,7 +175,11 @@ These pilot contexts test taxonomy coverage; they do not imply that all three ar
 
 ## 11. Implementation status and acceptance criteria
 
-Initial pure TypeScript contracts now exist for outcome identity/version/status, domain and skill vocabularies, CEFR targets, contexts, observable success criteria, evidence requirements, inference limits, and typed graph relations. Runtime validation covers controlled vocabularies, criterion uniqueness, evidence requirement shape, graph references, duplicate edges, and prerequisite acyclicity. `OutcomeTaskMapping` additionally pins the exact outcome version to lesson/question version identifiers, supported MCQ/selected-response evidence, success-criterion IDs, and explicit supported/excluded claims. The backend must still prove question-to-lesson ownership and snapshot mapping identity; the pure validator cannot query persistence. This does not implement persistence, publication governance, learner evidence capture, grading, or adaptive decisions.
+Pure TypeScript contracts exist for outcome identity/version/status, domain and skill vocabularies, CEFR targets, contexts, observable success criteria, evidence requirements, inference limits, and typed graph relations. Runtime validation covers controlled vocabularies, criterion uniqueness, evidence requirement shape, graph references, duplicate edges, and prerequisite acyclicity. `OutcomeTaskMapping` pins an exact outcome version to lesson/question version identifiers, supported MCQ/selected-response evidence, success-criterion IDs, and explicit supported/excluded claims.
+
+The first backend integration slice is implemented locally on `main`: migration `0017_outcome_evidence_backend.sql` adds versioned outcome/mapping persistence, review/publication records, exact lesson/question ownership constraints, attempt mapping snapshots, and immutability triggers. Role-protected author/reviewer/admin routes implement the lifecycle; the learner attempt pipeline snapshots published mappings and derives item-level observations from server-graded answers. Migration `0018_versioned_lesson_learning_content.sql` adds immutable instructional content to each lesson version; the A2 Requesting Clarification v2 seed adds a staged learner sequence while preserving v1. The A2 seed is a synthetic development fixture whose review metadata is not evidence of human pedagogical approval. Its runtime outcome version is an internal persistence version, not a completed CEFR descriptor mapping or validation claim.
+
+This first slice supports only selected-response evidence from short written-dialogue MCQs. Delayed recall, parallel-form equivalence, transfer, spontaneous speaking, independent writing, adaptive decisions, and broad proficiency/mastery claims remain unimplemented. The taxonomy's descriptor mapping, pedagogical review, and acceptance checklist below remain open.
 
 The following review and implementation acceptance criteria remain:
 
@@ -185,4 +189,4 @@ The following review and implementation acceptance criteria remain:
 - [ ] The A2 task blueprint is reviewed for construct representation, distractor quality, accessibility, and language/register appropriateness.
 - [ ] Delayed and transfer forms have a documented alignment/equivalence rationale before use.
 - [ ] Backend capability audit is accepted; unsupported evidence types remain unscored.
-- [ ] No database migration is proposed until a concrete persistence gap is demonstrated.
+- [x] A concrete persistence gap was demonstrated; migration `0017_outcome_evidence_backend.sql` is forward-only and has only been applied to isolated local databases.

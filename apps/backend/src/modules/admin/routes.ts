@@ -6,6 +6,7 @@ import { createAdminAuditStatement } from "./audit";
 import { requireRole } from "./authorization";
 import { decodeAdminPageCursor, encodeAdminPageCursor } from "./pagination";
 import { decodeAuthorVersionCursor, encodeAuthorVersionCursor } from "./version-pagination";
+import { validateLessonLearningContent } from "../../../../../packages/learning-core/src/lesson-content";
 
 export const adminRoutes = new Hono<AppEnv>();
 
@@ -85,17 +86,19 @@ adminRoutes.post(
     const questions = parseQuestions(parsed.questions);
     const title = parsed.title;
     const level = parsed.level;
-    if (!questions || (title !== undefined && (typeof title !== "string" || title.trim().length < 1 || title.length > 200)) ||
+    const learningContent = parsed.learningContent;
+    const learningContentValid = learningContent === undefined || validateLessonLearningContent(learningContent).valid;
+    if (!questions || !learningContentValid || (title !== undefined && (typeof title !== "string" || title.trim().length < 1 || title.length > 200)) ||
         (level !== undefined && (typeof level !== "string" || !LEVELS.has(level)))) {
-      return c.json(errorBody("INVALID_CONTENT_VERSION", "Lesson title, level or question payload is invalid.", c.get("requestId")), 400);
+      return c.json(errorBody("INVALID_CONTENT_VERSION", "Lesson title, level, learning content or question payload is invalid.", c.get("requestId")), 400);
     }
 
     const lessonId = c.req.param("lessonId");
     const current = await c.env.DB.prepare(
-      "SELECT lv.title,lv.level,lv.position FROM lessons l " +
+      "SELECT lv.title,lv.level,lv.position,lv.learning_content_json FROM lessons l " +
       "INNER JOIN lesson_versions lv ON lv.id=l.current_published_version_id " +
       "WHERE l.id=? AND l.status='published' AND lv.status='published' LIMIT 1"
-    ).bind(lessonId).first<{ title: string; level: string; position: number }>();
+    ).bind(lessonId).first<{ title: string; level: string; position: number; learning_content_json: string }>();
     if (!current) return c.json(errorBody("LESSON_NOT_FOUND", "Published lesson was not found.", c.get("requestId")), 404);
 
     const next = await c.env.DB.prepare(
@@ -106,10 +109,11 @@ adminRoutes.post(
     const actor = c.get("userId");
     const statements = [
       c.env.DB.prepare(
-        "INSERT INTO lesson_versions (id,lesson_id,version,title,level,position,status,created_by_user_id) " +
-        "VALUES (?,?,?,?,?,?,'draft',?)"
+        "INSERT INTO lesson_versions (id,lesson_id,version,title,level,position,status,created_by_user_id,learning_content_json) " +
+        "VALUES (?,?,?,?,?,?,'draft',?,?)"
       ).bind(versionId, lessonId, version, typeof title === "string" ? title.trim() : current.title,
-        typeof level === "string" ? level : current.level, current.position, actor)
+        typeof level === "string" ? level : current.level, current.position, actor,
+        learningContent === undefined ? current.learning_content_json : JSON.stringify(learningContent))
     ];
 
     const suppliedIds = questions.flatMap((question) => question.sourceQuestionId ? [question.sourceQuestionId] : []);
@@ -414,15 +418,29 @@ adminRoutes.get(
     if (!c.env.DB) return c.json(errorBody("DATABASE_UNAVAILABLE", "Content review storage is unavailable.", c.get("requestId")), 503);
     const review = await c.env.DB.prepare(
       "SELECT r.id,r.status,r.author_user_id,r.reviewed_by_user_id,r.reason_code,r.submitted_at,r.reviewed_at," +
-      "lv.id AS lesson_version_id,lv.lesson_id,lv.version,lv.title,lv.level " +
+      "lv.id AS lesson_version_id,lv.lesson_id,lv.version,lv.title,lv.level,lv.learning_content_json " +
       "FROM content_review_requests r INNER JOIN lesson_versions lv ON lv.id=r.lesson_version_id " +
       "WHERE r.id=? LIMIT 1"
     ).bind(c.req.param("requestId")).first<{
       id: string; status: string; author_user_id: string | null; reviewed_by_user_id: string | null;
       reason_code: string | null; submitted_at: string; reviewed_at: string | null;
       lesson_version_id: string; lesson_id: string; version: number; title: string; level: string;
+      learning_content_json: string;
     }>();
     if (!review) return c.json(errorBody("REVIEW_NOT_FOUND", "Review request was not found.", c.get("requestId")), 404);
+    let learningContent: unknown = null;
+    try {
+      const parsed = JSON.parse(review.learning_content_json ?? "{}") as unknown;
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error("Learning content must be an object.");
+      }
+      if (Object.keys(parsed).length > 0) {
+        if (!validateLessonLearningContent(parsed).valid) throw new Error("Invalid learning content.");
+        learningContent = parsed;
+      }
+    } catch {
+      return c.json(errorBody("INVALID_STORED_CONTENT", "The lesson learning content is invalid.", c.get("requestId")), 500);
+    }
     const questions = await c.env.DB.prepare(
       "SELECT source_question_id,prompt,options_json,answer_key,explanation,weight,position " +
       "FROM question_versions WHERE lesson_version_id=? ORDER BY position ASC"
@@ -444,7 +462,7 @@ adminRoutes.get(
       reviewRequestId: review.id, status: review.status, authorUserId: review.author_user_id,
       reviewedByUserId: review.reviewed_by_user_id, reasonCode: review.reason_code,
       submittedAt: review.submitted_at, reviewedAt: review.reviewed_at,
-      lesson: { id: review.lesson_id, versionId: review.lesson_version_id, version: review.version, title: review.title, level: review.level },
+      lesson: { id: review.lesson_id, versionId: review.lesson_version_id, version: review.version, title: review.title, level: review.level, learningContent },
       questions: data
     } });
   }

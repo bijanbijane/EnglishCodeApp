@@ -25,6 +25,9 @@ function App() {
   const [notice, setNotice] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
+  const [learningStageIndex, setLearningStageIndex] = useState(0);
+  const [assessmentStarted, setAssessmentStarted] = useState(false);
+  const [practiceDrafts, setPracticeDrafts] = useState<Record<string, string>>({});
   const [score, setScore] = useState<number | null>(null);
   const [signedOut, setSignedOut] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -109,12 +112,22 @@ function App() {
   const startLesson = async (lesson: Lesson) => {
     if (!profile) { setError("Open this app inside Telegram to sign in before starting a lesson."); return; }
     setError(""); setNotice("");
-    if (await startAttempt(lesson)) {
-      setSelectedLesson(lesson); setQuestionIndex(0); setAnswer(null); setScreen("lesson");
+    const loadedAttempt = await startAttempt(lesson);
+    if (loadedAttempt) {
+      const lessonWithContent: Lesson = { ...lesson, learningContent: loadedAttempt.learningContent ?? null };
+      setSelectedLesson(lessonWithContent);
+      setQuestionIndex(0);
+      setLearningStageIndex(0);
+      setPracticeDrafts({});
+      setAssessmentStarted(!loadedAttempt.learningContent);
+      setAnswer(null);
+      setScreen("lesson");
     }
   };
 
   const currentQuestion = attempt?.questions[questionIndex];
+  const learningContent = selectedLesson?.learningContent ?? null;
+  const currentLearningStage = learningContent?.stages[learningStageIndex];
   const completed = useMemo(() => attempt?.questions.filter((q) => q.submittedAnswer !== null).length ?? 0, [attempt]);
 
   const submitAnswer = async () => {
@@ -124,7 +137,7 @@ function App() {
 
   const finishAttempt = () => { void runCompleteAttempt(); };
 
-  const goHome = () => { setScreen("home"); setSelectedLesson(null); clearAttempt(); setNotice(""); setError(""); };
+  const goHome = () => { setScreen("home"); setSelectedLesson(null); setAssessmentStarted(false); setLearningStageIndex(0); setPracticeDrafts({}); clearAttempt(); setNotice(""); setError(""); };
   const scrollToSection = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   const openContent = (tab: ContentTab) => { setContentTab(tab); setScreen("content"); };
 
@@ -293,7 +306,66 @@ function App() {
       <LearningContentModule onBack={() => setScreen("home")} initialTab={contentTab} />
     </Suspense>}
 
-    {screen === "lesson" && attempt && currentQuestion && <section className="exercise">
+    {screen === "lesson" && attempt && learningContent && !assessmentStarted && currentLearningStage && <section className="lesson-instruction" aria-labelledby="lesson-instruction-title">
+      <div className="exercise-top"><button className="text-button" onClick={goHome}>← Exit lesson</button><span>{selectedLesson?.title}</span></div>
+      <p className="eyebrow">LEARN BEFORE YOU PRACTISE</p>
+      <h2 id="lesson-instruction-title">{selectedLesson?.title}</h2>
+      <div className="lesson-objective">
+        <strong>Learning objective</strong>
+        <p>{learningContent.objective}</p>
+      </div>
+      <section className="lesson-target-language" aria-label="Useful clarification phrases">
+        <h3>Useful phrases</h3>
+        <div className="lesson-target-language-list">
+          {learningContent.targetLanguage.map((item) => <article key={item.phrase}>
+            <strong>{item.phrase}</strong>
+            <p>{item.function}</p>
+            <small>{item.example}</small>
+          </article>)}
+        </div>
+      </section>
+      <div className="lesson-stage-progress" role="status">
+        <span>STEP {learningStageIndex + 1} OF {learningContent.stages.length}</span>
+        <span>{Math.round(((learningStageIndex + 1) / learningContent.stages.length) * 100)}% complete</span>
+      </div>
+      <div className="progress-track" role="progressbar" aria-label="Instructional lesson progress" aria-valuemin={0} aria-valuemax={learningContent.stages.length} aria-valuenow={learningStageIndex + 1}>
+        <span style={{ width: `${((learningStageIndex + 1) / learningContent.stages.length) * 100}%` }} />
+      </div>
+      <article className="lesson-stage-card">
+        <p className="eyebrow">{currentLearningStage.type.replaceAll("_", " ").toUpperCase()}</p>
+        <h3>{currentLearningStage.title}</h3>
+        <p>{currentLearningStage.instructions}</p>
+        {currentLearningStage.example && <blockquote className="lesson-stage-example">{currentLearningStage.example}</blockquote>}
+        <div className="lesson-stage-action"><strong>Your activity</strong><p>{currentLearningStage.learnerAction}</p></div>
+        {(currentLearningStage.type === "guided_practice" || currentLearningStage.type === "independent_practice") && <div className="lesson-practice-input">
+          <label htmlFor="lesson-practice-response">Write your response (unscored)</label>
+          <textarea
+            id="lesson-practice-response"
+            value={practiceDrafts[currentLearningStage.id] ?? ""}
+            onChange={(event) => setPracticeDrafts((drafts) => ({ ...drafts, [currentLearningStage.id]: event.target.value }))}
+            maxLength={1000}
+            rows={3}
+            placeholder="Write a polite clarification question..."
+            aria-describedby="lesson-practice-privacy"
+          />
+          <p id="lesson-practice-privacy">This practice stays in this screen only. It is not sent to the server, scored, or used as performance evidence.</p>
+        </div>}
+        <div className="lesson-stage-evidence"><strong>Self-check</strong><p>{currentLearningStage.expectedEvidence}</p></div>
+      </article>
+      <section className="lesson-success-criteria" aria-label="Lesson success criteria">
+        <h3>What you are practising</h3>
+        <ul>{learningContent.successCriteria.map((criterion) => <li key={criterion.id}>{criterion.description}</li>)}</ul>
+      </section>
+      <div className="exercise-actions">
+        {learningStageIndex > 0 && <button className="secondary-button" onClick={() => setLearningStageIndex((index) => Math.max(0, index - 1))}>Previous step</button>}
+        {learningStageIndex < learningContent.stages.length - 1
+          ? <button className="primary-button" onClick={() => setLearningStageIndex((index) => Math.min(learningContent.stages.length - 1, index + 1))}>Next step →</button>
+          : <button className="primary-button" onClick={() => setAssessmentStarted(true)}>Start assessment →</button>}
+      </div>
+      <p className="lesson-unscored-note">Guided and independent practice are not submitted or scored. Only the published assessment is scored by the server.</p>
+    </section>}
+
+    {screen === "lesson" && attempt && currentQuestion && (!learningContent || assessmentStarted) && <section className="exercise">
       <div className="exercise-top"><button className="text-button" onClick={goHome}>← Exit lesson</button><span>{selectedLesson?.title}</span></div>
       <div className="progress-track" role="progressbar" aria-label="Lesson progress" aria-valuemin={0} aria-valuemax={attempt.questions.length} aria-valuenow={completed}><span style={{ width: `${Math.min(100, completed / Math.max(1, attempt.questions.length) * 100)}%` }} /></div>
       <p className="eyebrow">QUESTION {String(questionIndex + 1).padStart(2, "0")} / {String(attempt.questions.length).padStart(2, "0")}</p>
@@ -312,7 +384,26 @@ function App() {
       </div>
     </section>}
 
-    {screen === "result" && <section className="result-panel"><p className="eyebrow">LESSON COMPLETE</p><div className="result-score">{score ?? 0}<span>%</span></div><h2>Progress comes from practice.</h2><p>Your result has been saved to your learning record.</p><button className="primary-button" onClick={goHome}>Back to courses</button></section>}
+    {screen === "result" && <section className="result-panel">
+      <p className="eyebrow">LESSON COMPLETE</p>
+      <div className="result-score">{score ?? 0}<span>%</span></div>
+      <h2>Progress comes from practice.</h2>
+      <p>Your result has been saved to your learning record.</p>
+      {attempt?.outcomeEvidence?.length ? <section className="outcome-evidence" aria-labelledby="outcome-evidence-title">
+        <p className="eyebrow">OBSERVED LEARNING EVIDENCE</p>
+        <h3 id="outcome-evidence-title">What this task showed</h3>
+        <p className="outcome-evidence-note">These are item-level observations from this written-dialogue task, not a proficiency, retention, transfer, or mastery rating.</p>
+        <div className="outcome-evidence-list">
+          {attempt.outcomeEvidence.map((item, index) => <article className="outcome-evidence-row" key={`${item.questionVersionId}:${item.criterionId}:${index}`}>
+            <span className="outcome-evidence-criterion">{item.criterionId.replaceAll("-", " ")}</span>
+            <strong className={item.isCorrect ? "evidence-met" : "evidence-not-met"}>{item.isCorrect ? "Correct response" : "Incorrect response"}</strong>
+            {item.supportedClaim && <small>{item.supportedClaim}</small>}
+          </article>)}
+        </div>
+        <p className="outcome-evidence-limits"><strong>Not established by this task:</strong> {attempt.outcomeEvidence[0].excludedClaims.join(", ")}.</p>
+      </section> : null}
+      <button className="primary-button" onClick={goHome}>Back to courses</button>
+    </section>}
 
     <footer className="footer"><span>ENGLISH CODE</span><span>Learn with intention.</span></footer>
     {screen === "home" && <nav className="bottom-nav" aria-label="Main navigation">

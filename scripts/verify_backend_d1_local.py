@@ -39,6 +39,23 @@ def run(command):
     return result.stdout
 
 
+def run_expect_failure(command, expected_message):
+    result = subprocess.run(
+        command,
+        cwd=BACKEND,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    if result.returncode == 0 or expected_message not in result.stdout:
+        raise AssertionError(
+            f"Expected command failure containing {expected_message!r}; "
+            f"exit={result.returncode} output={result.stdout}"
+        )
+    return result.stdout
+
+
 def request(
     method, path, token=None, payload=None, ip="203.0.113.10", include_headers=False, extra_headers=None
 ):
@@ -339,8 +356,20 @@ def main():
     ]
     run(a1_unit_09_seed_command)
     run(a1_unit_09_seed_command)  # Unit 9 is also safe to reapply.
-
-
+    a2_seed_command = [
+        "npx", "wrangler", "d1", "execute", DATABASE,
+        "--local", "--persist-to", persist,
+        "--file=../../database/seeds/0011_a2_requesting_clarification.sql",
+    ]
+    run(a2_seed_command)
+    run(a2_seed_command)  # The legacy A2 outcome/mapping fixture must be safe to reapply.
+    a2_upgrade_seed_command = [
+        "npx", "wrangler", "d1", "execute", DATABASE,
+        "--local", "--persist-to", persist,
+        "--file=../../database/seeds/0012_a2_requesting_clarification_v2.sql",
+    ]
+    run(a2_upgrade_seed_command)
+    run(a2_upgrade_seed_command)  # The versioned A2 upgrade must be safe to reapply.
 
     log_path = PERSIST_DIR / "wrangler-dev.log"
     with log_path.open("w", encoding="utf-8") as log_file:
@@ -375,8 +404,63 @@ def main():
             )
             assert a1_lesson.get("data", {}).get("title") == "Hello and Introductions"
             assert len(a1_lesson.get("data", {}).get("questions", [])) == 4
+            assert a1_lesson["data"]["learningContent"] is None
             assert "answer_key" not in json.dumps(a1_lesson)
             assert "answerKey" not in json.dumps(a1_lesson)
+
+            a2_lesson = expect_status(
+                request("GET", "/api/v1/lessons/a2-clarification-01"),
+                200,
+                "read published A2 clarification lesson",
+            )
+            assert a2_lesson["data"]["title"] == "Requesting Clarification in Messages"
+            assert a2_lesson["data"]["version"] == 2
+            assert a2_lesson["data"]["lesson_version_id"] == "a2-clarification-01:v2"
+            assert len(a2_lesson["data"]["questions"]) == 4
+            a2_learning_content = a2_lesson["data"]["learningContent"]
+            assert a2_learning_content["schemaVersion"] == 1
+            assert len(a2_learning_content["successCriteria"]) == 4
+            assert [stage["type"] for stage in a2_learning_content["stages"]] == [
+                "context", "input", "noticing", "guided_practice", "independent_practice", "reflection"
+            ]
+            assert "unscored practice" in a2_learning_content["stages"][4]["expectedEvidence"]
+            assert "learning_content_json" not in a2_lesson["data"]
+            assert "answer_key" not in json.dumps(a2_lesson)
+            assert "answerKey" not in json.dumps(a2_lesson)
+            immutable_lesson_content_sql = PERSIST_DIR / "reject-published-lesson-content-update.sql"
+            immutable_lesson_content_sql.write_text(
+                "UPDATE lesson_versions SET learning_content_json='{}' "
+                "WHERE id='a2-clarification-01:v2';",
+                encoding="utf-8",
+            )
+            run_expect_failure(
+                [
+                    "npx", "wrangler", "d1", "execute", DATABASE,
+                    "--local", "--persist-to", persist, f"--file={immutable_lesson_content_sql}",
+                ],
+                "published lesson versions are immutable",
+            )
+            legacy_immutable_sql = PERSIST_DIR / "reject-legacy-published-lesson-content-update.sql"
+            legacy_immutable_sql.write_text(
+                "UPDATE lesson_versions SET learning_content_json='{}' "
+                "WHERE id='a2-clarification-01:v1';",
+                encoding="utf-8",
+            )
+            run_expect_failure(
+                [
+                    "npx", "wrangler", "d1", "execute", DATABASE,
+                    "--local", "--persist-to", persist, f"--file={legacy_immutable_sql}",
+                ],
+                "published lesson versions are immutable",
+            )
+            public_outcome = expect_status(
+                request("GET", "/api/v1/outcomes/a2.reception.clarification-selection/versions/1"),
+                200,
+                "read exact published outcome version",
+            )
+            assert public_outcome["data"]["outcomeId"] == "a2.reception.clarification-selection"
+            assert public_outcome["data"]["version"] == 1
+            assert "answerKey" not in json.dumps(public_outcome)
 
             a1_unit_02_lesson = expect_status(
                 request("GET", "/api/v1/lessons/a1-u02-l01"),
@@ -546,6 +630,121 @@ def main():
                 "Telegram replay protection",
             )
 
+            a2_attempt_created = expect_status(
+                request("POST", "/api/v1/lessons/a2-clarification-01/attempts", token, {}),
+                201,
+                "start A2 clarification attempt",
+            )
+            a2_attempt_id = a2_attempt_created["data"]["attemptId"]
+            a2_attempt = expect_status(
+                request("GET", f"/api/v1/attempts/{a2_attempt_id}", token),
+                200,
+                "read A2 clarification attempt",
+            )
+            assert len(a2_attempt["data"]["questions"]) == 4
+            assert a2_attempt["data"]["learningContent"]["objective"] == a2_lesson["data"]["learningContent"]["objective"]
+            assert a2_attempt["data"]["outcomeEvidence"] == []
+            assert "answerKey" not in json.dumps(a2_attempt)
+
+            a2_snapshot_sql = PERSIST_DIR / "a2-attempt-outcome-snapshot.sql"
+            a2_snapshot_sql.write_text(
+                "SELECT COUNT(*) AS snapshot_count FROM attempt_outcome_mappings "
+                f"WHERE attempt_id='{a2_attempt_id}' AND lesson_version_id='a2-clarification-01:v2';",
+                encoding="utf-8",
+            )
+            a2_snapshot_output = run([
+                "npx", "wrangler", "d1", "execute", DATABASE,
+                "--local", "--persist-to", persist,
+                f"--file={a2_snapshot_sql}", "--json",
+            ])
+            a2_snapshot_payload = json.loads(a2_snapshot_output)
+            a2_snapshot_rows = a2_snapshot_payload[0]["results"] if isinstance(a2_snapshot_payload, list) else a2_snapshot_payload["results"]
+            assert a2_snapshot_rows[0]["snapshot_count"] == 1, a2_snapshot_rows
+
+            for index, question in enumerate(a2_attempt["data"]["questions"]):
+                answer_id = "a" if index < 2 else "b"
+                expect_status(
+                    request(
+                        "POST", f"/api/v1/attempts/{a2_attempt_id}/answers",
+                        token, {"questionId": question["id"], "answer": answer_id},
+                    ),
+                    201,
+                    f"submit A2 clarification answer {index + 1}",
+                )
+
+            a2_completed = expect_status(
+                request("POST", f"/api/v1/attempts/{a2_attempt_id}/complete", token, {}),
+                200,
+                "complete A2 clarification attempt",
+            )
+            assert a2_completed["data"]["score"] == 50
+            a2_evidence = a2_completed["data"]["outcomeEvidence"]
+            assert len(a2_evidence) == 13, a2_evidence
+            assert sum(1 for row in a2_evidence if row["isCorrect"]) == 6, a2_evidence
+            assert all(
+                (row["supportedClaim"] is not None) == row["isCorrect"]
+                for row in a2_evidence
+            )
+            assert all("mastery" in row["excludedClaims"] for row in a2_evidence)
+
+            a2_completed_attempt = expect_status(
+                request("GET", f"/api/v1/attempts/{a2_attempt_id}", token),
+                200,
+                "read A2 evidence from completed attempt",
+            )
+            assert a2_completed_attempt["data"]["outcomeEvidence"] == a2_evidence
+
+            # A failure in the mapping-snapshot statement must roll back the
+            # preceding attempt and question-snapshot inserts in the same batch.
+            snapshot_failure_trigger = PERSIST_DIR / "fail-outcome-snapshot.sql"
+            snapshot_failure_trigger.write_text(
+                "CREATE TRIGGER fail_outcome_snapshot_insert "
+                "BEFORE INSERT ON attempt_outcome_mappings "
+                "BEGIN SELECT RAISE(ABORT,'forced outcome snapshot failure'); END;",
+                encoding="utf-8",
+            )
+            run([
+                "npx", "wrangler", "d1", "execute", DATABASE,
+                "--local", "--persist-to", persist,
+                f"--file={snapshot_failure_trigger}",
+            ])
+            before_failed_attempt_sql = PERSIST_DIR / "before-failed-outcome-attempt.sql"
+            before_failed_attempt_sql.write_text(
+                "SELECT COUNT(*) AS attempt_count FROM lesson_attempts "
+                f"WHERE user_id='{user_id}' AND lesson_version_id='a2-clarification-01:v2';",
+                encoding="utf-8",
+            )
+            before_failed_attempt_output = run([
+                "npx", "wrangler", "d1", "execute", DATABASE,
+                "--local", "--persist-to", persist,
+                f"--file={before_failed_attempt_sql}", "--json",
+            ])
+            before_failed_attempt_payload = json.loads(before_failed_attempt_output)
+            before_failed_attempt_rows = before_failed_attempt_payload[0]["results"] if isinstance(before_failed_attempt_payload, list) else before_failed_attempt_payload["results"]
+            before_failed_attempt_count = before_failed_attempt_rows[0]["attempt_count"]
+            failed_snapshot_attempt_status, _ = request(
+                "POST", "/api/v1/lessons/a2-clarification-01/attempts", token, {},
+            )
+            assert failed_snapshot_attempt_status >= 500, failed_snapshot_attempt_status
+            after_failed_attempt_output = run([
+                "npx", "wrangler", "d1", "execute", DATABASE,
+                "--local", "--persist-to", persist,
+                f"--file={before_failed_attempt_sql}", "--json",
+            ])
+            after_failed_attempt_payload = json.loads(after_failed_attempt_output)
+            after_failed_attempt_rows = after_failed_attempt_payload[0]["results"] if isinstance(after_failed_attempt_payload, list) else after_failed_attempt_payload["results"]
+            assert after_failed_attempt_rows[0]["attempt_count"] == before_failed_attempt_count
+            drop_snapshot_failure_trigger = PERSIST_DIR / "drop-outcome-snapshot-failure.sql"
+            drop_snapshot_failure_trigger.write_text(
+                "DROP TRIGGER fail_outcome_snapshot_insert;",
+                encoding="utf-8",
+            )
+            run([
+                "npx", "wrangler", "d1", "execute", DATABASE,
+                "--local", "--persist-to", persist,
+                f"--file={drop_snapshot_failure_trigger}",
+            ])
+
             public_lesson = expect_status(
                 request("GET", "/api/v1/lessons/lesson-greetings-001"),
                 200,
@@ -572,6 +771,7 @@ def main():
                 assert field in attempt["data"], f"attempt contract missing {field}"
             questions = attempt["data"]["questions"]
             assert len(questions) == 2
+            assert attempt["data"]["outcomeEvidence"] == []
             assert "answer_key" not in json.dumps(attempt)
 
             first_question = questions[0]["id"]
@@ -619,10 +819,12 @@ def main():
                 assert completed["data"]["completedAt"]
 
             progress = expect_status(request("GET", "/api/v1/me/progress", token), 200, "progress")
-            assert len(progress["data"]) == 1
+            assert len(progress["data"]) == 2
             for field in ("lesson_id", "course_id", "best_score", "completed_count", "lesson_title", "last_completed_at"):
                 assert field in progress["data"][0], f"progress contract missing {field}"
-            assert progress["data"][0]["completed_count"] == 1
+            progress_by_lesson = {row["lesson_id"]: row for row in progress["data"]}
+            assert progress_by_lesson["lesson-greetings-001"]["completed_count"] == 1
+            assert progress_by_lesson["a2-clarification-01"]["completed_count"] == 1
 
             second_attempt = expect_status(
                 request(
@@ -761,7 +963,7 @@ def main():
                 event_count_rows = event_count_payload[0]["results"]
             else:
                 event_count_rows = event_count_payload["results"]
-            assert event_count_rows[0]["event_count"] == 2, event_count_rows
+            assert event_count_rows[0]["event_count"] == 3, event_count_rows
 
             # Direct event deletion must be rejected by the immutable-ledger trigger.
             direct_delete_sql = PERSIST_DIR / "direct-learning-event-delete.sql"
@@ -849,7 +1051,17 @@ def main():
                 "history second page",
             )
             assert [row["attemptId"] for row in history_page_two["data"]] == [attempt_id]
-            assert history_page_two["meta"]["nextCursor"] is None
+            history_page_three = expect_status(
+                request(
+                    "GET",
+                    "/api/v1/me/history?" + urlencode({"limit": "1", "cursor": history_page_two["meta"]["nextCursor"]}),
+                    token,
+                ),
+                200,
+                "history third page",
+            )
+            assert [row["attemptId"] for row in history_page_three["data"]] == [a2_attempt_id]
+            assert history_page_three["meta"]["nextCursor"] is None
 
             second_init = make_init_data(900000002, "Second Learner")
 
@@ -971,6 +1183,174 @@ def main():
                 "admin role grant",
             )
 
+            # Outcome definitions receive server-owned identity and immutable versions.
+            outcome_definition = {
+                "primaryDomain": "reception",
+                "secondaryDomains": [],
+                "skills": ["reading"],
+                "cefrTargets": ["A2"],
+                "capability": "Select an appropriate clarification request in a short written exchange.",
+                "observableActions": ["Identify an unclear reference.", "Select a clarification request."],
+                "contexts": [{"purpose": "Resolve a written information gap.", "audience": "A peer", "medium": "Short written dialogue"}],
+                "resourceDimensions": ["pragmatic"],
+                "successCriteria": [{
+                    "id": "select-clarification",
+                    "description": "Select a clarification request.",
+                    "observableBehavior": "The learner asks what the unclear message means.",
+                }],
+                "evidenceRequirements": [{
+                    "type": "selected_response", "minimumObservations": 1,
+                    "timing": "immediate", "required": True,
+                }],
+                "prerequisites": [],
+                "relatedOutcomes": [],
+                "inferenceLimits": ["Does not establish spontaneous speaking."],
+            }
+            created_outcome = expect_status(
+                request("POST", "/api/v1/admin/outcomes", token, {"definition": outcome_definition}),
+                201,
+                "create outcome draft",
+            )
+            created_outcome_id = created_outcome["data"]["outcomeId"]
+            assert created_outcome["data"]["version"] == 1
+            assert created_outcome["data"]["status"] == "draft"
+            next_outcome_version = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/outcomes/{created_outcome_id}/versions",
+                    token, {"definition": outcome_definition},
+                ),
+                201,
+                "create immutable outcome version",
+            )
+            assert next_outcome_version["data"]["version"] == 2
+
+            a2_mapping_body = {
+                "lessonVersionId": "a2-clarification-01:v2",
+                "supportedClaim": "The learner selected a contextually appropriate clarification expression in the sampled written-dialogue multiple-choice task.",
+                "excludedClaims": [
+                    "spontaneous speaking", "real-time conversational repair",
+                    "independent writing production", "broad A2 proficiency",
+                    "retention", "transfer", "mastery",
+                ],
+                "tasks": [
+                    {
+                        "questionVersionId": "a2-clarification-01-q01:v2",
+                        "taskType": "multiple_choice", "evidenceType": "selected_response",
+                        "successCriterionIds": ["identify-information-gap", "request-clarification", "distinguish-communicative-intent"],
+                    },
+                    {
+                        "questionVersionId": "a2-clarification-01-q02:v2",
+                        "taskType": "multiple_choice", "evidenceType": "selected_response",
+                        "successCriterionIds": ["identify-information-gap", "request-clarification", "distinguish-communicative-intent"],
+                    },
+                    {
+                        "questionVersionId": "a2-clarification-01-q03:v2",
+                        "taskType": "multiple_choice", "evidenceType": "selected_response",
+                        "successCriterionIds": ["identify-information-gap", "request-clarification", "context-appropriate-expression", "distinguish-communicative-intent"],
+                    },
+                    {
+                        "questionVersionId": "a2-clarification-01-q04:v2",
+                        "taskType": "multiple_choice", "evidenceType": "selected_response",
+                        "successCriterionIds": ["identify-information-gap", "request-clarification", "distinguish-communicative-intent"],
+                    },
+                ],
+            }
+            mapping_draft = expect_status(
+                request(
+                    "POST", "/api/v1/admin/outcome-mappings/a2-clarification-mcq/versions",
+                    token, a2_mapping_body,
+                ),
+                201,
+                "create versioned outcome mapping",
+            )
+            assert mapping_draft["data"]["version"] == 3
+            assert mapping_draft["data"]["status"] == "draft"
+            mapping_review = expect_status(
+                request(
+                    "POST", "/api/v1/admin/outcome-mappings/a2-clarification-mcq/versions/3/submit-review",
+                    token, {},
+                ),
+                201,
+                "submit outcome mapping for review",
+            )
+            outcome_review_id = mapping_review["data"]["reviewRequestId"]
+            outcome_review_queue = expect_status(
+                request("GET", "/api/v1/admin/outcome-reviews?status=pending&limit=10", second_token),
+                200,
+                "read outcome review queue",
+            )
+            assert any(row["review_request_id"] == outcome_review_id for row in outcome_review_queue["data"])
+            outcome_review_detail = expect_status(
+                request("GET", f"/api/v1/admin/outcome-reviews/{outcome_review_id}", second_token),
+                200,
+                "read outcome review detail",
+            )
+            assert outcome_review_detail["data"]["tasks"][0]["answerKey"] == "a"
+            assert "answerKey" not in json.dumps(a2_lesson)
+
+            self_review = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/outcome-reviews/{outcome_review_id}/decision",
+                    token, {"decision": "approve", "reasonCode": "approved"},
+                ),
+                403,
+                "prevent outcome self-review",
+            )
+            assert self_review["error"]["code"] == "SELF_REVIEW_FORBIDDEN"
+            approved_outcome_review = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/outcome-reviews/{outcome_review_id}/decision",
+                    second_token, {"decision": "approve", "reasonCode": "approved"},
+                ),
+                200,
+                "approve outcome mapping",
+            )
+            assert approved_outcome_review["data"]["status"] == "approved"
+            published_outcome_mapping = expect_status(
+                request(
+                    "POST", f"/api/v1/admin/outcome-reviews/{outcome_review_id}/publish",
+                    second_token, {},
+                ),
+                200,
+                "admin publish outcome mapping",
+            )
+            assert published_outcome_mapping["data"]["status"] == "published"
+
+            invalid_cross_lesson_mapping = expect_status(
+                request(
+                    "POST", "/api/v1/admin/outcome-mappings/a2-clarification-mcq/versions",
+                    token,
+                    {
+                        **a2_mapping_body,
+                        "tasks": [{
+                            "questionVersionId": "question-greetings-001:v1",
+                            "taskType": "multiple_choice",
+                            "evidenceType": "selected_response",
+                            "successCriterionIds": ["identify-information-gap"],
+                        }],
+                    },
+                ),
+                400,
+                "reject cross-lesson question mapping",
+            )
+            assert invalid_cross_lesson_mapping["error"]["code"] == "QUESTION_VERSION_SCOPE_MISMATCH"
+
+            immutable_mapping_sql = PERSIST_DIR / "outcome-mapping-immutability.sql"
+            immutable_mapping_sql.write_text(
+                "UPDATE outcome_task_mappings SET supported_claim='tampered' "
+                "WHERE mapping_id='a2-clarification-mcq' AND version=3;",
+                encoding="utf-8",
+            )
+            try:
+                run([
+                    "npx", "wrangler", "d1", "execute", DATABASE,
+                    "--local", "--persist-to", persist,
+                    f"--file={immutable_mapping_sql}",
+                ])
+                raise AssertionError("published outcome mapping must be immutable")
+            except RuntimeError as error:
+                assert "published outcome mappings are immutable" in str(error)
+
             # Exercise author lesson-version keyset pagination against real Local D1.
             # Use an isolated fixture lesson so high test versions cannot affect the
             # later authoring workflow's expected next version on lesson-greetings-001.
@@ -1032,6 +1412,47 @@ def main():
                 "reviewer role grant",
             )
 
+            lesson_learning_content = {
+                "schemaVersion": 1,
+                "objective": "Ask a focused, polite question when a short written message contains an unclear reference.",
+                "successCriteria": [
+                    {"id": "identify-gap", "description": "Identify the unclear reference."},
+                    {"id": "ask-focused-question", "description": "Ask for the missing meaning."},
+                ],
+                "targetLanguage": [
+                    {"phrase": "Could you clarify ...?", "function": "Ask for meaning.", "example": "Could you clarify what you mean by it?"},
+                    {"phrase": "Which ... do you mean?", "function": "Identify a missing detail.", "example": "Which office do you mean?"},
+                ],
+                "stages": [
+                    {"id": "context", "type": "context", "title": "Find the gap", "instructions": "Read the message.", "learnerAction": "Name the unclear part.", "expectedEvidence": "You identify the missing detail."},
+                    {"id": "input", "type": "input", "title": "Read a model", "instructions": "Read a short model exchange.", "learnerAction": "Match the question to the missing detail.", "expectedEvidence": "You identify the requested information."},
+                    {"id": "noticing", "type": "noticing", "title": "Notice the purpose", "instructions": "Compare clarification and repetition.", "learnerAction": "Choose the communicative purpose.", "expectedEvidence": "You distinguish clarification from repetition."},
+                    {"id": "guided-practice", "type": "guided_practice", "title": "Practise", "instructions": "Build a focused question.", "learnerAction": "Write one question.", "expectedEvidence": "The question asks for the missing meaning."},
+                    {"id": "independent-practice", "type": "independent_practice", "title": "Try it alone", "instructions": "Write a new clarification question.", "learnerAction": "Create an original example.", "expectedEvidence": "You self-check the target criteria."},
+                ],
+            }
+            invalid_content = expect_status(
+                request(
+                    "POST", "/api/v1/admin/content/lessons/lesson-greetings-001/versions",
+                    token,
+                    {
+                        "learningContent": {"schemaVersion": 1},
+                        "questions": [{
+                            "type": "multiple_choice",
+                            "prompt": "A valid question is still required.",
+                            "options": [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}],
+                            "answerKey": "a",
+                            "explanation": "Fixture.",
+                            "weight": 1,
+                            "position": 1,
+                        }],
+                    },
+                ),
+                400,
+                "reject malformed lesson learning content",
+            )
+            assert invalid_content.get("error", {}).get("code") == "INVALID_CONTENT_VERSION"
+
             draft = expect_status(
                 request(
                     "POST", "/api/v1/admin/content/lessons/lesson-greetings-001/versions",
@@ -1039,6 +1460,7 @@ def main():
                     {
                         "title": "Greetings — reviewed local release",
                         "level": "A1",
+                        "learningContent": lesson_learning_content,
                         "questions": [
                             {
                                 "type": "multiple_choice",
@@ -1083,6 +1505,7 @@ def main():
             )
             assert review_detail["data"]["status"] == "pending"
             assert review_detail["data"]["lesson"]["version"] == 2
+            assert review_detail["data"]["lesson"]["learningContent"]["objective"] == lesson_learning_content["objective"]
             assert review_detail["data"]["questions"][0]["answerKey"] == "a"
 
             # An administrator cannot publish a request while it is still pending.
@@ -1143,6 +1566,7 @@ def main():
             )
             assert released_lesson["data"]["title"] == "Greetings — reviewed local release"
             assert len(released_lesson["data"]["questions"]) == 1
+            assert released_lesson["data"]["learningContent"]["objective"] == lesson_learning_content["objective"]
             assert released_lesson["data"]["questions"][0]["prompt"] == (
                 "Which greeting is appropriate in the morning?"
             )
@@ -1184,6 +1608,15 @@ def main():
                 "submit revision for rejection",
             )
             rejected_request_id = rejected_submission["data"]["reviewRequestId"]
+            rejected_review_detail = expect_status(
+                request(
+                    "GET", f"/api/v1/admin/content/reviews/{rejected_request_id}",
+                    second_token,
+                ),
+                200,
+                "read rejected revision review details",
+            )
+            assert rejected_review_detail["data"]["lesson"]["learningContent"]["objective"] == lesson_learning_content["objective"]
             rejected_decision = expect_status(
                 request(
                     "POST", f"/api/v1/admin/content/reviews/{rejected_request_id}/decision",
@@ -1212,6 +1645,7 @@ def main():
             assert after_rejection["data"]["questions"][0]["prompt"] == (
                 "Which greeting is appropriate in the morning?"
             )
+            assert after_rejection["data"]["learningContent"]["objective"] == lesson_learning_content["objective"]
             assert "Rejected revision" not in json.dumps(after_rejection)
             assert "answer_key" not in json.dumps(after_rejection)
             assert "answerKey" not in json.dumps(after_rejection)
@@ -1395,8 +1829,13 @@ def main():
 
             print(
                 "Wrangler local D1 integration passed: Telegram HMAC/replay, "
-                "session issuance/revocation, content privacy, attempt ownership, "
-                "answer idempotency, concurrent completion, concurrent login replay, concurrent same-identity account convergence, admin/reviewer RBAC grant/revocation, review/audit cursor pagination, login rate limiting with Retry-After, and frontend API response-contract compatibility."
+                "session issuance/revocation, published A2 clarification content and outcome retrieval, "
+                "versioned outcome/mapping authoring, reviewer self-review denial, approval/admin publication, "
+                "cross-lesson mapping rejection, published mapping immutability, attempt mapping snapshots, "
+                "server-derived item-level evidence and inference limits, snapshot batch rollback, legacy-attempt non-attribution, content privacy, attempt ownership, "
+                "answer idempotency, concurrent completion, concurrent login replay, concurrent same-identity account convergence, "
+                "admin/reviewer RBAC grant/revocation, review/audit cursor pagination, login rate limiting with Retry-After, "
+                "and frontend API response-contract compatibility."
             )
         finally:
             process.terminate()

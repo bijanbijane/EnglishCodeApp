@@ -10,14 +10,15 @@ Base path: `/api/v1`. Timestamps are UTC ISO-8601. Success and error responses i
 | GET | `/ready` | Public | D1 readiness |
 | GET | `/courses` | Public | Published course catalog |
 | GET | `/courses/:courseId/lessons` | Public | Published lesson versions |
-| GET | `/lessons/:lessonId` | Public | Published lesson and pre-answer question DTO |
+| GET | `/lessons/:lessonId` | Public | Published lesson, validated versioned learning content and pre-answer question DTO |
+| GET | `/outcomes/:outcomeId/versions/:version` | Public | Exact published learning outcome version (never drafts) |
 | POST | `/auth/telegram` | Signed Telegram initData | Validate launch data, prevent replay, issue bearer session |
 | POST | `/auth/logout` | Bearer session | Revoke current session |
 | GET | `/me` | Bearer session | Current profile |
 | POST | `/lessons/:lessonId/attempts` | Bearer session | Start attempt and pin published versions |
-| GET | `/attempts/:attemptId` | Bearer session | Read own immutable attempt snapshot |
+| GET | `/attempts/:attemptId` | Bearer session | Read own immutable attempt/question snapshot, the exact pinned lesson version learning content, and (after completion) derived item-level outcome observations |
 | POST | `/attempts/:attemptId/answers` | Bearer session | Validate and grade answer server-side |
-| POST | `/attempts/:attemptId/complete` | Bearer session | Complete attempt and update progress |
+| POST | `/attempts/:attemptId/complete` | Bearer session | Complete attempt, update progress, and return bounded outcome observations |
 | GET | `/me/progress` | Bearer session | Current user's progress projection |
 | GET | `/me/history` | Bearer session | Newest-first, cursor-paginated completed attempts (limit 1–50) |
 
@@ -25,11 +26,20 @@ Base path: `/api/v1`. Timestamps are UTC ISO-8601. Success and error responses i
 
 | Method | Path | Role | Purpose |
 |---|---|---|---|
-| POST | `/admin/content/lessons/:lessonId/versions` | content_author | Create draft lesson version |
+| POST | `/admin/outcomes` | content_author | Create a server-versioned outcome draft |
+| POST | `/admin/outcomes/:outcomeId/versions` | content_author | Create the next immutable outcome draft version |
+| POST | `/admin/outcomes/:outcomeId/versions/:version/mappings` | content_author | Create a draft mapping to one exact published lesson version |
+| POST | `/admin/outcome-mappings/:mappingId/versions` | content_author | Create the next mapping version |
+| POST | `/admin/outcome-mappings/:mappingId/versions/:version/submit-review` | content_author | Submit the mapping/outcome bundle for review |
+| GET | `/admin/outcome-reviews` | content_reviewer | List outcome review requests (`limit` 1–50; status filter) |
+| GET | `/admin/outcome-reviews/:requestId` | content_reviewer | Read review bundle and private question keys |
+| POST | `/admin/outcome-reviews/:requestId/decision` | content_reviewer | Approve or reject; author and submitter self-review forbidden |
+| POST | `/admin/outcome-reviews/:requestId/publish` | admin | Publish an approved outcome/mapping bundle |
+| POST | `/admin/content/lessons/:lessonId/versions` | content_author | Create draft lesson version; optional `learningContent` is schema-validated and otherwise preserved from the current published version |
 | GET | `/admin/content/lessons/:lessonId/versions` | content_author | List own versions |
 | POST | `/admin/content/lessons/:lessonId/versions/:versionId/submit-review` | content_author | Submit own draft |
 | GET | `/admin/content/reviews` | content_reviewer | Keyset-paginated review queue (`limit` 1–50; optional `cursor`) |
-| GET | `/admin/content/reviews/:requestId` | content_reviewer | Review details including private answer key |
+| GET | `/admin/content/reviews/:requestId` | content_reviewer | Review details including versioned learning content and private answer keys |
 | POST | `/admin/content/reviews/:requestId/decision` | content_reviewer | Approve or reject; self-review forbidden |
 | POST | `/admin/content/reviews/:requestId/publish` | admin | Publish approved version |
 | GET | `/admin/audit` | admin | Filtered keyset-paginated audit feed |
@@ -65,8 +75,13 @@ The API never returns stack traces, SQL text, secrets, raw session tokens except
 
 - Public reads use the current published lesson version and its question versions.
 - Public pre-answer DTOs omit answer keys and explanations.
-- Reviewers may read answer keys only through the role-protected review detail endpoint.
+- Reviewers may read answer keys only through the role-protected review detail endpoints; public outcome DTOs contain no question keys or reviewer metadata.
+- Outcome review approval is separate from admin publication. Reviewers cannot be the submitter, mapping author, or outcome author.
 - Attempts pin lesson and assessment policy versions; snapshots preserve question IDs, type, prompt, options, answer key, ordering and weight.
+- Published outcomes and mappings are versioned and immutable. Mapping tasks must reference question versions from the exact lesson version.
+- `lesson_versions.outcome_mapping_required=1` blocks attempt creation unless a published outcome mapping exists; legacy lessons default to `0`.
+- Attempt creation snapshots published outcome mappings in the same D1 batch after question snapshots. Legacy attempts without mapping snapshots remain unattributed.
+- Outcome observations are derived from the exact attempt/mapping/question snapshots and server-calculated answer rows. A bounded supported claim is returned only for a correct response; excluded claims remain explicit.
 - Attempt ownership is derived from the authenticated principal.
 - Same-answer retry returns the existing result; a different second answer returns 409.
 - Only in-progress attempts accept answers.

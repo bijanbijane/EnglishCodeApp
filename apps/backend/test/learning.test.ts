@@ -34,7 +34,11 @@ function makeDb(options: {
         if (sql.includes("UPDATE lesson_attempts")) {
           return { run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }) };
         }
-        return { first: vi.fn().mockResolvedValue(null), run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }) };
+        return {
+          first: vi.fn().mockResolvedValue(null),
+          all: vi.fn().mockResolvedValue({ results: [] }),
+          run: vi.fn().mockResolvedValue({ meta: { changes: 1 } }),
+        };
       }),
     })),
     batch: vi.fn().mockResolvedValue(options.batchResults ?? [

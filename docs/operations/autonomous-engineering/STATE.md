@@ -1,0 +1,21 @@
+# Mission State
+
+- State: IN_PROGRESS
+- Repository: bijanbijane/EnglishCodeApp
+- Branch: main
+- Remote: origin = https://github.com/bijanbijane/EnglishCodeApp.git
+- Baseline HEAD before current uncommitted milestone: 86838c9bf033950254eb85f5789108f157f7b9e2
+- Worktree: DIRTY; implementation changes preserved for review/commit.
+- Node.js: v26.13.0
+- npm: 11.20.0 globally; backend requires npm >=10.9.2 <11, so backend commands use transient npm 10.9.2.
+- Visible Terminal tab "EnglishCodeApp - Autonomous Engineering" exists with the repository as its working directory.
+- Notion roadmap and backend/frontend execution docs read. PR #55 is closed; its domain contract commit e091165db13f92e594aa9618b3a6125710508f12 is in main history. The roadmap page itself remains stale and requires a dated update.
+- Outcome/Mapping/Review/Publication/Attempt snapshots/Evidence: verified in Local D1.
+- Versioned A2 learning-content contract, author/reviewer/public reads, exact attempt-pinned content, staged learner flow: verified.
+- Persistent Local D1: migration 0018 applied; lesson pointer is published v2; v1 and mapping v1 remain published/unchanged; mapping v2 is published and has four tasks.
+- Current integration suite: PASS, exit 0, 215.90s. Includes A2 content retrieval, authoring, review, publication, exact mapping, evidence, ownership, idempotency, concurrency, rollback, Telegram auth/replay, RBAC, rate limiting, and frontend API contract compatibility.
+- Backend typecheck PASS; 26 files / 135 tests PASS.
+- Frontend typecheck PASS; 13 files / 52 tests PASS; Vite build PASS (42 modules).
+- SQLite verifier and Python compile PASS.
+- No commit, push, remote migration, or deployment performed.
+- Next: final diff/security review; update Notion roadmap with evidence; commit the verified milestone on local main; fetch/reconcile origin/main and push only if permitted.
