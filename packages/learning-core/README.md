@@ -64,3 +64,14 @@ The module has no runtime package dependencies. Backend tests import its pure fu
 `src/outcomes.ts` defines framework-independent TypeScript contracts for versioned learning outcomes, observable success criteria, evidence requirements, typed outcome-graph relations, and version-pinned mappings to supported assessment content. Its validators enforce controlled vocabularies, required observable fields, unique criterion identifiers, valid evidence cardinality, known graph references, and acyclic prerequisite edges.
 
 These are **domain contracts only**. They do not persist outcomes, authorize publication, create learner evidence, grade responses, schedule delayed recall, establish transfer, or calculate mastery. Backend support remains limited to the API workflows documented in `docs/backend/LEARNING-CAPABILITY-AUDIT.md`. `validateOutcomeTaskMapping` checks exact outcome version references, question-version identifiers, supported task/evidence types, criterion references, and explicit claim boundaries. It cannot verify that a question version belongs to a lesson version; the backend must enforce that with a scoped database lookup before publication. The unit tests for these contracts live in `apps/backend/test/learning-core-outcomes.test.ts` and run with the backend Vitest suite.
+
+## Additional course sources and exercise contracts
+
+This branch adds pinned, license-preserved samples from:
+- **The Complete English Course — From Zero to Fluent** (MIT): two grammar/reference chapters.
+- **Read English** (CC BY 4.0 for course content): one A2–B1, one B1–B2, and one C1–C2 reading lesson, with attribution and the upstream license retained.
+
+It also adds an original, dependency-free exercise contract and a sample pack for multiple choice, gap fill, reorder, transformation, error spotting, matching, and flashcards. The exercise formats are informed by the public description of Grammar Drill Yard; no upstream code or lesson content is copied because its inspected repository has no standalone license file and no auditable source implementation.
+
+See [data source and quality notes](data/SOURCES.md) before publishing or adapting any imported content. Vendored samples are source material, not yet approved learner-facing lessons.
+
