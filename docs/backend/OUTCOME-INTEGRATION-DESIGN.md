@@ -79,18 +79,21 @@ Candidate fields:
 - `created_by_user_id`, `created_at`, `published_at`.
 - Foreign key `(outcome_id, outcome_version)` to `learning_outcomes(outcome_id, version)`.
 - `PRIMARY KEY(mapping_id, version)`; do not use `mapping_id` alone as the primary key.
+- `UNIQUE(mapping_id, version, lesson_version_id)` for task-row ownership.
+- `UNIQUE(mapping_id, version, outcome_id, outcome_version)` as the exact mapping/outcome parent key.
 
 ### 4.3 `outcome_task_mapping_tasks`
 
 Candidate fields:
 
 - `mapping_id TEXT NOT NULL`, `mapping_version INTEGER NOT NULL`.
+- `lesson_version_id TEXT NOT NULL`.
 - `question_version_id TEXT NOT NULL REFERENCES question_versions(id) ON DELETE RESTRICT`.
 - `task_type TEXT NOT NULL CHECK(task_type = 'multiple_choice')`.
 - `evidence_type TEXT NOT NULL CHECK(evidence_type = 'selected_response')`.
 - `success_criterion_ids_json TEXT NOT NULL CHECK(json_valid(success_criterion_ids_json))`.
 - Composite primary key `(mapping_id, mapping_version, question_version_id)`.
-- Foreign key `(mapping_id, mapping_version)` to `outcome_task_mappings(mapping_id, version)`.
+- Foreign key `(mapping_id, mapping_version, lesson_version_id)` to `outcome_task_mappings(mapping_id, version, lesson_version_id)`.
 
 The publication service must still execute a scoped ownership check equivalent to (the database composite foreign key is defense in depth, not a replacement for useful validation errors):
 
