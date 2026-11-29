@@ -36,7 +36,7 @@ export default function LearningContentModule({ onBack, initialTab = "vocabulary
 
   return <section className="learning-library" aria-labelledby="library-title">
     <div className="library-topline">
-      <button className="text-button" onClick={onBack}>← Back to learning</button>
+      <button className="text-button bilingual-text-button" onClick={onBack}><span>← Back to learning</span><small lang="fa" dir="rtl">بازگشت به یادگیری</small></button>
       <span className="library-kicker">OPEN LEARNING MODULE · V1</span>
     </div>
     <div className="library-heading">
@@ -45,9 +45,9 @@ export default function LearningContentModule({ onBack, initialTab = "vocabulary
       <div className="library-count"><strong>2,178</strong><span>learning records</span></div>
     </div>
     <div className="library-tabs" role="group" aria-label="Learning tools">
-      <button aria-pressed={tab === "vocabulary"} className={tab === "vocabulary" ? "active" : ""} onClick={() => setTab("vocabulary")}><span>01</span> Vocabulary</button>
-      <button aria-pressed={tab === "correction"} className={tab === "correction" ? "active" : ""} onClick={() => { setTab("correction"); setRevealed(false); }}><span>02</span> Error clinic</button>
-      <button aria-pressed={tab === "lesson"} className={tab === "lesson" ? "active" : ""} onClick={() => setTab("lesson")}><span>03</span> A2 lesson</button>
+      <button aria-pressed={tab === "vocabulary"} className={tab === "vocabulary" ? "active" : ""} onClick={() => setTab("vocabulary")}><span>01</span><span className="tab-label">Vocabulary<small lang="fa" dir="rtl">واژگان</small></span></button>
+      <button aria-pressed={tab === "correction"} className={tab === "correction" ? "active" : ""} onClick={() => { setTab("correction"); setRevealed(false); }}><span>02</span><span className="tab-label">Error clinic<small lang="fa" dir="rtl">رفع اشتباهات</small></span></button>
+      <button aria-pressed={tab === "lesson"} className={tab === "lesson" ? "active" : ""} onClick={() => setTab("lesson")}><span>03</span><span className="tab-label">A2 lesson<small lang="fa" dir="rtl">درس سطح A2</small></span></button>
     </div>
     {tab === "vocabulary" ? <div className="library-workspace">
       <div className="library-tools">
@@ -56,10 +56,10 @@ export default function LearningContentModule({ onBack, initialTab = "vocabulary
       </div>
       {currentWord ? <article className="word-card">
         <div className="word-card-meta"><span>WORD IN CONTEXT</span><span className={`word-level level-${currentWord.level}`}>{levelName(currentWord.level)}</span></div>
-        <div className="word-title-row"><div><h3>{currentWord.word}</h3><p>{currentWord.sense} · {currentWord.pos.toUpperCase()}</p></div><button className="sound-button" onClick={() => speak(currentWord.word)} aria-label={`Pronounce ${currentWord.word}`}>♫</button></div>
+        <div className="word-title-row"><div><h3>{currentWord.word}</h3><p>{currentWord.sense} · {currentWord.pos.toUpperCase()}</p></div><button className="sound-button bilingual-icon-button" onClick={() => speak(currentWord.word)} aria-label={`Pronounce ${currentWord.word}`}><span>♫</span><small lang="fa" dir="rtl">تلفظ</small></button></div>
         <div className="word-definition"><span>MEANING</span><p>{currentWord.definition}</p></div>
         <div className="word-relations"><span>RELATED WORDS</span><div>{[...currentWord.synonyms, ...currentWord.related].length ? [...currentWord.synonyms, ...currentWord.related].map((item) => <span className="word-chip" key={item}>{item}</span>) : <span className="word-muted">No related terms supplied for this sense.</span>}</div></div>
-        <div className="word-navigation"><span>{filteredWords.length ? wordIndex + 1 : 0} / {filteredWords.length} matching entries</span><div><button disabled={wordIndex === 0} onClick={() => setWordIndex((i) => Math.max(0, i - 1))}>Previous</button><button disabled={wordIndex >= filteredWords.length - 1} onClick={() => setWordIndex((i) => Math.min(filteredWords.length - 1, i + 1))}>Next →</button></div></div>
+        <div className="word-navigation"><span>{filteredWords.length ? wordIndex + 1 : 0} / {filteredWords.length} matching entries</span><div><button disabled={wordIndex === 0} onClick={() => setWordIndex((i) => Math.max(0, i - 1))}><span>Previous</span><small lang="fa" dir="rtl">قبلی</small></button><button disabled={wordIndex >= filteredWords.length - 1} onClick={() => setWordIndex((i) => Math.min(filteredWords.length - 1, i + 1))}><span>Next →</span><small lang="fa" dir="rtl">بعدی</small></button></div></div>
       </article> : <div className="library-empty">No matching words. Try a broader search or another level.</div>}
       <p className="library-footnote">Dictionary records are organized by sense: the same spelling can have different meanings.</p>
     </div> : tab === "correction" ? <div className="clinic-workspace">
@@ -67,8 +67,8 @@ export default function LearningContentModule({ onBack, initialTab = "vocabulary
       <div className="clinic-tags"><span>{currentMistake.cefr}</span><span>{currentMistake.category.replaceAll("_", " ")}</span></div>
       <h3>Can you spot what needs to change?</h3>
       <div className="sentence-panel incorrect"><span>LEARNER SENTENCE</span><p>{currentMistake.learner_sentence}</p></div>
-      {revealed ? <><div className="sentence-panel corrected"><span>IMPROVED VERSION</span><p>{currentMistake.corrected_sentence}</p></div><div className="explanation-panel"><span>THE PATTERN</span><p>{currentMistake.explanation}</p></div><div className="practice-panel"><span>MAKE IT YOURS</span><p>{currentMistake.practice_prompt}</p></div></> : <button className="reveal-button" onClick={() => setRevealed(true)}>Reveal correction and explanation</button>}
-      <div className="clinic-actions"><button onClick={() => { setMistakeIndex((i) => (i + 1) % mistakes.length); setRevealed(false); }}>Next case →</button><span>Short explanations. Active practice. No score pressure.</span></div>
+      {revealed ? <><div className="sentence-panel corrected"><span>IMPROVED VERSION</span><p>{currentMistake.corrected_sentence}</p></div><div className="explanation-panel"><span>THE PATTERN</span><p>{currentMistake.explanation}</p></div><div className="practice-panel"><span>MAKE IT YOURS</span><p>{currentMistake.practice_prompt}</p></div></> : <button className="reveal-button bilingual-action" onClick={() => setRevealed(true)}><span>Reveal correction and explanation</span><small lang="fa" dir="rtl">نمایش اصلاح و توضیح</small></button>}
+      <div className="clinic-actions"><button className="bilingual-action" onClick={() => { setMistakeIndex((i) => (i + 1) % mistakes.length); setRevealed(false); }}><span>Next case →</span><small lang="fa" dir="rtl">مورد بعدی</small></button><span>Short explanations. Active practice. No score pressure.</span></div>
     </div> : <div className="lesson-preview-workspace">
       <div className="lesson-preview-header"><span>A2 · COMMUNICATIVE SPEAKING</span><h3>{a2PersonalGoalsLesson.title}</h3><p>{a2PersonalGoalsLesson.communicativeOutcome}</p></div>
       <div className="lesson-task"><span>REAL-WORLD TASK</span><p>{a2PersonalGoalsLesson.realWorldTask}</p></div>
