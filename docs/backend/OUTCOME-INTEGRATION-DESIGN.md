@@ -1,7 +1,8 @@
 # Outcome Backend Integration Design
 
 **Status:** Proposed; not implemented
-**Baseline:** `main` at `d66bf36e0b6102c0315ffe2415ec2ab927aa5ab7`
+**Initial design baseline:** `main` at `d66bf36e0b6102c0315ffe2415ec2ab927aa5ab7` (before PR #55 was merged).  
+**Synchronized main:** `e091165db13f92e594aa9618b3a6125710508f12` (includes PR #55 domain contracts; backend persistence/runtime remains unchanged).
 **Related work:** PR #55 — Learning Science Foundation and pure `OutcomeTaskMapping` domain contract
 **Scope:** First backend vertical slice for the A2 clarification-selection outcome
 **Runtime constraints:** Cloudflare Workers + D1; Free-first; no new paid or optional infrastructure
@@ -22,7 +23,8 @@ The inspected `main` implementation provides:
 - Author-created lesson drafts, reviewer decisions, and admin publication in the existing admin module.
 - Role checks for `content_author`, `content_reviewer`, and `admin`; an author cannot review their own submission.
 - Attempt creation that selects the current published lesson version and snapshots its questions into `attempt_questions`.
-- Server-side MCQ grading and idempotent answer submission in `attempt_answers`.
+- Server-side MCQ grading; identical answer retries are idempotent in `attempt_answers`, while conflicting second answers return 409.
+- Attempt creation itself currently generates a fresh UUID per POST and is not idempotent across repeated create requests.
 - Immutable `learning_events` for completed attempts only (migration `0016`).
 
 The current review request table is lesson-version-specific. It should not be silently repurposed for outcomes without a separately reviewed schema and authorization design.
@@ -162,13 +164,13 @@ Do not make the current lesson review table polymorphic as a shortcut. Reuse sha
 
 ## 7. Atomicity, immutability, and quota behavior
 
-- Create an attempt, its question snapshots, and its mapping snapshots atomically in one D1 batch.
+- Create an attempt, its question snapshots, and its mapping snapshots atomically in one D1 batch. The current learning route relies on ordered `changes() = 1` gating: the `attempt_questions` insert follows the `lesson_attempts` insert immediately. Do not insert a mapping-snapshot statement between those two statements; preserve the dependency or replace it with an explicitly tested gating mechanism.
 - If any required write fails, do not return a successful attempt response.
-- A retry must not create a second logical attempt or duplicate evidence. Preserve the existing API's attempt lifecycle and idempotency behavior; add an explicit idempotency key only if the current contract and schema review proves it is necessary.
+- Preserve current answer-submission semantics: an identical answer retry returns the stored result, while a different second answer conflicts. Attempt creation currently generates a fresh UUID per POST and is not idempotent across repeated create requests; this design does not claim otherwise. If creation idempotency is required, define and test a scoped idempotency key as a separate API/schema decision.
 - Published outcome and mapping versions are immutable. Enforce this in both service logic and SQLite triggers.
 - Mapping publication is valid only while the referenced lesson version and question versions are immutable and published.
 - No auto-upgrade, paid fallback, or success-shaped response after D1 quota/write failure.
-- Preserve user deletion and retention semantics. Snapshot/evidence foreign-key behavior must be reviewed against the existing account-erasure workflow before migration.
+- Preserve user deletion and retention semantics. A complete account-erasure workflow is not yet implemented. The existing `learning_events` parent-user cascade is only one component; review all new snapshot/evidence foreign keys and retention/anonymization behavior as part of a future, explicit account-erasure design before migration.
 
 ## 8. Implementation sequence
 
