@@ -236,3 +236,4 @@ EnglishCodeApp/
 - Production deploy، remote migration، تغییر production data/config و secret mutation نیازمند approval مستقل و مشخص‌اند.
 
 **اولویت بلافاصله بعدی:** تکمیل Learning Science Foundation و Evidence Register، سپس Outcome Taxonomy و ممیزی دقیق backend، و بعد اجرای A2 vertical slice. این roadmap برنامهٔ اجراست؛ هیچ موردی تا زمان تغییر کد، تست و پذیرش مستند، پیاده‌سازی‌شده محسوب نمی‌شود.
+- [Outcome backend integration design (proposed)](docs/backend/OUTCOME-INTEGRATION-DESIGN.md)
