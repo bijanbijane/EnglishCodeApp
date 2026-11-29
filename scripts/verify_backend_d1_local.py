@@ -578,6 +578,7 @@ def main():
             ])
 
             transcription_payload = {
+                "consentAccepted": True,
                 "audioBase64": local_webm_opus_fixture(),
                 "mimeType": "audio/webm;codecs=opus",
                 "durationSeconds": 1,
