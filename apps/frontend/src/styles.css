@@ -86,3 +86,9 @@
 .speech-error{font-size:11px;line-height:1.6;color:#a33f43;margin:12px 0 0}
 .speech-footnote{font-size:9px;line-height:1.5;color:#a0a2af;margin:15px 0 0}
 @media(max-width:700px){.speech-practice{padding:18px 16px;margin-top:24px}.speech-heading{display:block}.speech-heading h2{font-size:20px}.speech-limit{display:inline-flex;margin-top:13px}.speech-recording-row .secondary-button{margin-left:0}.speech-actions>*{flex:1 1 auto}.speech-actions .primary-button,.speech-actions .secondary-button{min-height:46px}}
+
+.speech-consent{margin-top:17px;padding:13px 15px;border:1px solid #e5e6ef;border-radius:10px;background:#f8f8fc}
+.speech-consent p{font-size:11px;line-height:1.65;color:#626779;margin:0 0 10px}
+.speech-consent label{display:flex;align-items:flex-start;gap:9px;font-size:11px;line-height:1.55;color:#34384b;font-weight:600;cursor:pointer}
+.speech-consent input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:#6559c7}
+.speech-controls button:disabled{opacity:.5;cursor:not-allowed}
